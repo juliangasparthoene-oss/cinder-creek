@@ -21,7 +21,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v 
 
 /* durchgehend dunkle Kontur */
 function outline(c, col, rounds = 1) {
-  if (c.z) rounds *= c.z;
+  if (c.z) rounds = 1;
   const g = c.getContext('2d'), w = c.width, h = c.height, k = hex(col || OUT);
   for (let n = 0; n < rounds; n++) { const d = g.getImageData(0, 0, w, h), a = d.data, src = a.slice(), op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && src[(y * w + x) * 4 + 3] > 40;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (op(x, y) || !(op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1))) continue; const i = (y * w + x) * 4; a[i] = k[0]; a[i + 1] = k[1]; a[i + 2] = k[2]; a[i + 3] = 255; }
@@ -45,18 +45,18 @@ function scale2(src, w, h) {
   return o;
 }
 /* Farbstimmung: staubig, dunkel, leicht warm. Nur Glut, Blut und Messing bleiben kräftig */
-const toned = (sat, mul, hot) => { const M = new Map(); return q => { let o = M.get(q); if (o !== undefined) return o; const a = q >>> 24; let r = q & 255, g = q >> 8 & 255, b = q >> 16 & 255; const l = r * .32 + g * .55 + b * .13, mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = mx > 205 && mx - mn > 115, s = h ? .94 : sat, k = h ? hot : mul, c = v => Math.max(0, Math.min(255, v)); if (l > 22) { r = c((l + (r - l) * s) * k * 1.02); g = c((l + (g - l) * s) * k * .985); b = c((l + (b - l) * s) * k * .93); } o = (a << 24 | b << 16 | g << 8 | r) >>> 0; if (M.size < 60000) M.set(q, o); return o; }; };
-const vivid = toned(.84, .86, .95), grim = toned(.56, .82, .93);
+const toned = (sat, mul, hot, hs = .9) => { const M = new Map(); return q => { let o = M.get(q); if (o !== undefined) return o; const a = q >>> 24; let r = q & 255, g = q >> 8 & 255, b = q >> 16 & 255; const l = r * .32 + g * .55 + b * .13, mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = mx > 205 && mx - mn > 115, s = h ? hs : sat, k = h ? hot : mul, c = v => Math.max(0, Math.min(255, v)); if (l > 22) { r = c((l + (r - l) * s) * k * 1.02); g = c((l + (g - l) * s) * k * .985); b = c((l + (b - l) * s) * k * .93); } o = (a << 24 | b << 16 | g << 8 | r) >>> 0; if (M.size < 60000) M.set(q, o); return o; }; };
+const vivid = toned(.62, .78, .9), grim = toned(.46, .78, .8, .66);
 function tone(c) { const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), a = new Uint32Array(d.data.buffer); for (let i = 0; i < a.length; i++) if (a[i] >>> 24) a[i] = grim(a[i]); g.putImageData(d, 0, 0); return c; }
 function up2(s, viv) { const w = s.width, h = s.height, d = new Uint32Array(s.getContext('2d').getImageData(0, 0, w, h).data.buffer); if (viv) for (let i = 0; i < d.length; i++) if (d[i] >>> 24) d[i] = vivid(d[i]); const [c, g] = cvp(w * 2, h * 2); g.putImageData(new ImageData(new Uint8ClampedArray(scale2(d, w, h).buffer), w * 2, h * 2), 0, 0); return c; }
 function hdOf(s) { return s.raw ? s : s.hd || (s.hd = up2(s, 1)); }
 /* vierfache Fassung für Menüs, als Bildadresse */
 const uiURL = s => (s.raw ? s : uh(s, 1)).toDataURL();
-const cut = (s, x, y, w, h) => { const q = hdOf(s), [c, g] = cv(w, h), [k, z] = cv(w * 2, h * 2); z.drawImage(q, x * 2, y * 2, w * 2, h * 2, 0, 0, w * 2, h * 2); g.drawImage(k, 0, 0, w, h); c.hd = k; return c; };
+const cut = (s, x, y, w, h) => { const q = hdOf(s), [c, g] = cv(w, h), [k, z] = cv(w * 2, h * 2); z.drawImage(q, x * 2, y * 2, w * 2, h * 2, 0, 0, w * 2, h * 2); g.drawImage(k, 0, 0, w, h); c.hd = k; c.mk = () => { const u = uh(s, 1), e = u.q || 2, [K, G] = cv(w * e, h * e); G.drawImage(u, x * e, y * e, w * e, h * e, 0, 0, w * e, h * e); K.q = e; return e === 4 ? K : fine(up2(k)); }; return c; };
 
 /* Zeichenhilfen in der hohen Auflösung */
 function rr(g, col, x, y, w, h, r = 0) { if (g.z) return rrz(g, col, x, y, w, h, r); x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (w < 1 || h < 1) return; g.fillStyle = col; r = Math.min(r, w >> 1, h >> 1); for (let j = 0; j < h; j++) { const e = Math.min(j, h - 1 - j), i = e < r ? Math.round(r - Math.sqrt(r * r - (r - e - .5) ** 2)) : 0; g.fillRect(x + i, y + j, w - i * 2, 1); } }
-function shade(g, col, x, y, w, h, r = 0, line) { if (g.z) return shadeZ(g, col, x, y, w, h, r, line); if (line) rr(g, OUT, x - 1, y - 1, w + 2, h + 2, r + 1); rr(g, dark(col, .34), x, y, w, h, r); rr(g, col, x, y, w - Math.max(2, w * .16), h - Math.max(2, h * .14), r); if (w > 7) rr(g, light(col, .3), x + r * .6 + 1, y + 1, w * .34, Math.max(1, h * .1), 1); }
+function shade(g, col, x, y, w, h, r = 0, line) { if (g.z) return shadeZ(g, col, x, y, w, h, r, line); if (line) rr(g, OUT, x - 1, y - 1, w + 2, h + 2, r + 1); rr(g, dark(col, .34), x, y, w, h, r); rr(g, col, x, y, w - Math.max(2, w * .16), h - Math.max(2, h * .14), r); }
 function oval(g, col, cx, cy, rx, ry) { if (g.z) return ovalZ(g, col, cx, cy, rx, ry); g.fillStyle = col; for (let y = -ry | 0; y <= ry; y++) { const w = Math.round(Math.sqrt(Math.max(0, 1 - (y / (ry + .3)) ** 2)) * rx); g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2, 1); } }
 function hdSpr(w, h, f, line = 1, raw) { const [c, g] = cv(w, h), [k, q] = cv(w * 2, h * 2); f(q); if (!raw) tone(k); if (line) outline(k, null, line); g.imageSmoothingEnabled = true; g.drawImage(k, 0, 0, w, h); c.hd = k; c.mk = () => { const [K, G] = cvz(w * 2, h * 2); f(G); if (!raw) tone(K); if (line) outline(K, null, line); return fine(K); }; return c; }
 

@@ -96,7 +96,7 @@ function label(n, x, y) { const s = (touch.on ? '' : 'E  ') + n.toUpperCase().re
 
 /* ---------- Farbstimmung ---------- */
 let VIG = null;
-function vignette() { const [c, g] = cvp(VW * 2, VH * 2); c.whole = 1; c.lw = VW; c.lh = VH; const m = g.createRadialGradient(VW, VH, Math.min(VW, VH) * .95, VW, VH, Math.hypot(VW, VH) * 1.06); m.addColorStop(0, 'rgba(10,5,4,0)'); m.addColorStop(1, 'rgba(10,5,4,.52)'); g.fillStyle = m; g.fillRect(0, 0, VW * 2, VH * 2); return c; }
+function vignette() { const [c, g] = cvp(VW * 2, VH * 2); c.whole = 1; c.lw = VW; c.lh = VH; const m = g.createRadialGradient(VW, VH, Math.min(VW, VH) * .72, VW, VH, Math.hypot(VW, VH) * 1.06); m.addColorStop(0, 'rgba(10,5,4,0)'); m.addColorStop(1, 'rgba(8,5,5,.72)'); g.fillStyle = m; g.fillRect(0, 0, VW * 2, VH * 2); return c; }
 function grade() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); const eye = S && S.eyeOn; if (eye) { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,.75)'; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = 'rgba(220,120,40,.4)'; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
   if (eye) { for (const f of foes) { const x = f.x - cam.x, y = f.y - 16 - cam.y; P(ctx, '#d8261c', x - 4, y, 9, 1); P(ctx, '#d8261c', x, y - 4, 1, 9); } }
@@ -104,8 +104,8 @@ function grade() {
 }
 /* lange Schatten je nach Sonnenstand */
 const SIL = new Map(); function sil(s) { let c = SIL.get(s); if (!c) { let g; const q = hdOf(s);[c, g] = cvp(q.width, q.height); g.drawImage(q, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1c0f12'; g.fillRect(0, 0, c.width, c.height); SIL.set(s, c); } return c; }
-let sunK = 0, sunA = 0; function sun() { const t = S.t; if (t > 5.8 && t < 19.6) { sunK = clamp((t - 12.6) / 5.2, -1.5, 1.5); sunA = .26 * Math.min(1, (t - 5.8) / 1.2, (19.6 - t) / 1.2); } else { sunK = .6; sunA = .13; } }
-function cast(s, x, y, sx = 0, sy = 0, sw = s.width, sh = s.height, fx = 1) { ctx.save(); ctx.globalAlpha = sunA; ctx.transform(fx, 0, -sunK, -(.32 + Math.abs(sunK) * .1), x | 0, y | 0); ctx.drawImage(sil(s), sx, sy, sw, sh, -sw / 2 | 0, -sh, sw, sh); ctx.restore(); }
+let sunK = 0, sunA = 0; function sun() { const t = S.t; if (t > 5.8 && t < 19.6) { sunK = clamp((t - 12.6) / 3.6, -1.9, 1.9) || .1; sunA = .4 * Math.min(1, (t - 5.8) / 1.2, (19.6 - t) / 1.2); } else { sunK = .6; sunA = .13; } }
+function cast(s, x, y, sx = 0, sy = 0, sw = s.width, sh = s.height, fx = 1) { ctx.save(); ctx.globalAlpha = sunA; ctx.transform(fx, 0, -sunK, -(.4 + Math.abs(sunK) * .13), x | 0, y | 0); ctx.drawImage(sil(s), sx, sy, sw, sh, -sw / 2 | 0, -sh, sw, sh); ctx.restore(); }
 
 /* ---------- Spuren, Wetter, Tiere, Klang ---------- */
 let stains = [], prints = [], corpses = [], bombs = [], weeds = [], birds = [], rainK = 0, boltT = 0, stepT = 0, ambT = 0, windN = null, rainG = null, area1 = '', barkT = 0, barkK = '';

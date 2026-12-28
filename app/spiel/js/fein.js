@@ -4,15 +4,15 @@
 function cvz(w, h) { const [c, g] = cv(w * 2, h * 2); c.z = g.z = 2; g.scale(2, 2); return [c, g]; }
 function rrz(g, col, x, y, w, h, r) { x = Math.round(x * 2); y = Math.round(y * 2); w = Math.round(w * 2); h = Math.round(h * 2); if (w < 1 || h < 1) return; g.fillStyle = col; r = Math.min(r * 2, w >> 1, h >> 1); if (r < 1) return g.fillRect(x / 2, y / 2, w / 2, h / 2); for (let j = 0; j < h; j++) { const e = Math.min(j, h - 1 - j); if (e >= r) { g.fillRect(x / 2, (y + j) / 2, w / 2, (h - 2 * j) / 2); j = h - 1 - e; continue; } const i = Math.round(r - Math.sqrt(r * r - (r - e - .5) ** 2)); g.fillRect((x + i) / 2, (y + j) / 2, (w - i * 2) / 2, .5); } }
 function shadeZ(g, col, x, y, w, h, r, line) {
-  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (line) rrz(g, OUT, x - .5, y - .5, w + 1, h + 1, r + .5); const a = Math.max(2, w * .16), b = Math.max(2, h * .14);
-  rrz(g, dark(col, .4), x, y, w, h, r); rrz(g, dark(col, .22), x, y, w - a * .45, h - b * .45, r); rrz(g, col, x, y, w - a, h - b, r); if (w > 5 && h > 4) { rrz(g, light(col, .1), x + .5, y + .5, (w - a) * .6, (h - b) * .5, r); rrz(g, light(col, .3), x + r * .6 + 1, y + .5, w * .34, Math.max(.5, h * .07), .5); }
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (line) rrz(g, dark(col, .8), x - .5, y - .5, w + 1, h + 1, r + .5); const a = Math.max(2, w * .16), b = Math.max(2, h * .14);
+  rrz(g, dark(col, .4), x, y, w, h, r); rrz(g, dark(col, .22), x, y, w - a * .45, h - b * .45, r); rrz(g, col, x, y, w - a, h - b, r); if (w > 5 && h > 4) { /* matt: weicher Verlauf statt Glanzstreifen */ rrz(g, dark(col, .1), x + w * .45, y + .5, w * .36, h - b - .5, r * .6); rrz(g, dark(col, .16), x + .5, y + h * .62, w - a - .5, h * .26, r * .6); rrz(g, light(col, .07), x + .5, y + .5, (w - a) * .34, (h - b) * .5, r); }
 }
 function ovalZ(g, col, cx, cy, rx, ry) { g.fillStyle = col; const RX = rx * 2, RY = ry * 2, X = Math.round(cx * 2), Y = Math.round(cy * 2); for (let y = -Math.ceil(RY); y <= RY; y++) { const w = Math.round(Math.sqrt(Math.max(0, 1 - (y / (RY + .4)) ** 2)) * RX); if (w > 0) g.fillRect((X - w) / 2, (Y + y) / 2, w, .5); } }
 /* kleine Dinge, für die vorher kein Platz war: Falten, Knöpfe, Nähte, Augenlicht */
 function figFine(o, R, RH, side, back, bl) {
   const q = 'rgba(12,7,6,.3)', l = 'rgba(255,236,200,.22)'; if (!o.dress) { if (!back && !side) { for (let i = 0; i < 3; i++) R(o.coat || o.vest ? '#c8a860' : q, -.5, -23 + i * 3.4, 1, 1, .5); R(q, -4, -16, 3, .5); R(q, 2, -18, 3, .5); } R(q, side ? -5 : -9, -15, 4, .5); R(l, side ? -6 : -9, -25, 5, .5); } else for (let i = -2; i < 3; i++) R(i % 2 ? l : q, i * 3.4, -12, .5, 13);
   if (o.poncho) for (let i = -3; i < 4; i++) R(q, i * 3.6, -14, .5, 3); if (back || o.skull || o.sack || o.hood || o.bald === 2) return;
-  const e = side ? 5 : 0; if (!bl && !o.eye) for (const x of [-8, 4]) RH('#f4ead6', x + e + (side && x > 0 ? -1 : 0) + .5, -38.5, 1.2, 1.2); if (!o.mask) { RH('rgba(60,20,10,.28)', 0 + e, -36, 1.5, 3, .5); RH('rgba(255,230,200,.3)', -1 + e, -37, 1, 3, .5); }
+  const e = side ? 5 : 0; if (!o.fem && !o.dress && !o.bald) { RH('rgba(16,10,8,.34)', -12 + e, -33, 24, 3, 1); RH('rgba(16,10,8,.4)', -9 + e, -41, 7, 2); RH('rgba(16,10,8,.4)', 3 + e, -41, 7, 2); } if (!o.mask) { RH('rgba(60,20,10,.28)', 0 + e, -36, 1.5, 3, .5); RH('rgba(255,230,200,.3)', -1 + e, -37, 1, 3, .5); }
 }
 
 /* ---------- Maserung: gekachelte Muster, 128 ist neutral ---------- */
@@ -32,7 +32,8 @@ function fine(c, kind) {
   const w = c.width, h = c.height, g = c.getContext('2d'), im = g.getImageData(0, 0, w, h), a = im.data, n = w * h, M = new Uint8Array(n), q = kind === 1 ? .5 : 1;
   /* 0 leer, 1 Kontur, 2 Fläche */
   for (let i = 0; i < n; i++) { const j = i * 4; if (a[j + 3] > 60) M[i] = a[j] + a[j + 1] + a[j + 2] < 48 ? 1 : 2; }
-  const s = new Uint8ClampedArray(a), at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : M[y * w + x];
+  const up = kind === 3; if (up) { /* hochgerechnete Bilder haben vier Punkte breite Konturen, zwei davon fallen weg */ for (let k = 0; k < 2; k++) { const Q = M.slice(), e = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : Q[y * w + x]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (Q[i] === 1 && !(e(x - 1, y) && e(x + 1, y) && e(x, y - 1) && e(x, y + 1))) { M[i] = 0; a[i * 4 + 3] = 0; } } } kind = 0; }
+  const old = up && w > 150 && h > 150, s = new Uint8ClampedArray(a), at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : M[y * w + x];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, m = M[i]; if (!m) continue; const j = i * 4;
     if (m === 1) { /* Kontur innen in der Farbe der Fläche, außen bleibt sie dunkel */
@@ -42,13 +43,14 @@ function fine(c, kind) {
     /* harte Farbstufen bekommen einen Übergang */
     const L = s[j] * 3 + s[j + 1] * 6 + s[j + 2]; if (y > 1 && y < h - 2 && x > 1 && x < w - 2) for (const k of [j - 4, j + 4, j - w * 4, j + w * 4]) { const d = s[k] * 3 + s[k + 1] * 6 + s[k + 2] - L; if (d && d < 420 && d > -420 && s[k + 3] > 60) { a[j] += (s[k] - s[j]) * .13; a[j + 1] += (s[k + 1] - s[j + 1]) * .13; a[j + 2] += (s[k + 2] - s[j + 2]) * .13; } }
     const o = (y & DM) * DN + (x & DM); v += ((SOFTN[o] - 128) * .0011 + (GRAIN[kind === 2 ? ((y >> 1) & DM) * DN + (x & DM) : o] - 128) * (kind === 2 ? .00075 : .00042)) * q + .05 - y / h * (kind ? 0 : .11);
+    if (old) { /* Verwittert: Regenspuren von oben, Flecken, Schmutz am Boden */ const st = (SOFTN[((y >> 4) + 40 & DM) * DN + ((x * 1.7 | 0) & DM)] - 128) * .7, fl = SOFTN[((y + 300) & DM) * DN + ((x + 90) & DM)] - 128, bo = Math.max(0, (y / h - .8) * 5); v *= 1 - Math.max(0, st) * .0045 - Math.max(0, fl - 8) * .0045 - bo * .3; const gr = (a[j] * .32 + a[j + 1] * .55 + a[j + 2] * .13), q0 = Math.min(.42, Math.max(0, st) * .009 + bo * .2); a[j] += (gr * 1.06 - a[j]) * q0; a[j + 1] += (gr * .98 - a[j + 1]) * q0; a[j + 2] += (gr * .88 - a[j + 2]) * q0; }
     a[j] *= v; a[j + 1] *= v; a[j + 2] *= v;
   }
   g.putImageData(im, 0, 0); return c;
 }
 /* vierfache Fassung. Je Bild am Schirm ist nur ein kleines Zeitbudget frei, bis dahin steht die doppelte Fassung da */
 let uhMs = 0; function uh(s, now) {
-  if (s.raw) return s; if (s._u) return s._u; if (!now && uhMs > 5) return hdOf(s); const t = performance.now(); let u; if (!now && s.job) { const it = s._j || (s._j = s.job()); let r; do r = it.next(); while (!r.done && performance.now() - t + uhMs < 5); if (!r.done) { uhMs += performance.now() - t; return hdOf(s); } u = r.value; s._j = null; } else u = s.lz ? s.uhd : s.mk ? s.mk() : fine(up2(hdOf(s))); if (!u.raw) { const [c, g] = cvp(u.width, u.height); g.drawImage(u, 0, 0); u = c; } u.q = 4; s._u = u; uhMs += performance.now() - t; return u;
+  if (s.raw) return s; if (s._u) return s._u; if (!now && uhMs > 5) return hdOf(s); const t = performance.now(); let u; if (!now && s.job) { const it = s._j || (s._j = s.job()); let r; do r = it.next(); while (!r.done && performance.now() - t + uhMs < 5); if (!r.done) { uhMs += performance.now() - t; return hdOf(s); } u = r.value; s._j = null; } else u = s.lz ? s.uhd : s.mk ? s.mk() : fine(up2(hdOf(s)), 3); if (!u.raw) { const [c, g] = cvp(u.width, u.height); g.drawImage(u, 0, 0); u = c; } u.q = 4; s._u = u; uhMs += performance.now() - t; return u;
 }
 /* Boden in Kacheln von 128 Einheiten, aus der doppelten Fassung gerechnet und mit Halmen, Kieseln und Rissen versehen */
 const TU = 128; let TLIVE = [], [TB, tb] = cv(TU * 2 + 4, TU * 2 + 4);
@@ -78,3 +80,29 @@ const PCOL = new Map(), partKind = c => { let k = PCOL.get(c); if (k === undefin
 const haloAt = (c, x, y, r, a = 1) => { const o = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = o * a; ctx.drawImage(puffSpr(c, 1), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = o; ctx.globalCompositeOperation = 'source-over'; };
 /* im Leerlauf vorzeichnen, was gleich gebraucht wird */
 function fineWarm() { if (HQ < 4) return; const L = [...Object.values(SPR).flat(), ...['bandit', 'knife', 'rifle', 'schild', 'dyna', 'folk1', 'folk2', 'folk3', 'folk4'].map(k => PEOPLE[k])]; let i = 0; const f = () => { while (i < L.length && (!L[i] || L[i]._u || L[i].raw)) i++; if (i >= L.length || HQ < 4) return; const o = uhMs; uhMs = 0; uh(L[i]); uhMs = o; setTimeout(f, mode === 'title' ? 8 : 60); }; setTimeout(f, 700); }
+
+/* ---------- Rauhe Natur: krumme Stämme, löchrige Kronen, kantiger Fels ---------- */
+function wildTree(g, v) {
+  const r = rng(60 + v * 7), K = [], limb = (x, y, a, n, w, d) => { let X = x, Y = y; const S = [[x, y, w]]; for (let i = 0; i < n; i++) { a += (r() - .5) * .42; X += Math.cos(a) * 4; Y += Math.sin(a) * 4; S.push([X, Y, w * (1 - i / n * .62)]); }
+    for (const [o, c, f] of [[0, '#1d1613', 1.25], [0, '#40332a', 1], [-.24, '#5e4c3c', .42]]) { g.strokeStyle = c; g.lineCap = 'round'; for (let i = 1; i < S.length; i++) { g.lineWidth = Math.max(.8, S[i][2] * f); g.beginPath(); g.moveTo(S[i - 1][0] + o * S[i][2], S[i - 1][1]); g.lineTo(S[i][0] + o * S[i][2], S[i][1]); g.stroke(); } }
+    if (d) for (let i = 0; i < 2 + (d > 1 ? 1 : 0); i++) limb(X, Y, a + (i - (d > 1 ? 1 : .5)) * (.75 + r() * .35), n * (.5 + r() * .25) | 0, w * .55, d - 1); else K.push([X, Y, 10]); }, fit = q => { const m = q[2] * 1.25 + 3; q[0] = Math.max(m, Math.min(120 - m, q[0])); q[1] = Math.max(q[2] + 3, q[1]); return q; };
+  for (const [x, w] of [[46, 5], [70, 5], [56, 4]]) { g.strokeStyle = '#1d1613'; g.lineCap = 'round'; g.lineWidth = w; g.beginPath(); g.moveTo(59, 140); g.quadraticCurveTo(x, 148, x - (59 - x) * .5, 151); g.stroke(); }
+  limb(59, 149, -1.57 + (v - 1) * .1, 17, 11, 2); for (let i = 0; i < 40; i++) { g.fillStyle = r() < .5 ? 'rgba(14,9,8,.5)' : 'rgba(140,116,90,.2)'; g.fillRect(54 + r() * 9, 96 + r() * 50, .8, 2 + r() * 6); }
+  /* Laub in Büscheln, dazwischen bleibt Luft */
+  for (const [x, y, q] of [[34, 62, 20], [86, 58, 20], [60, 42, 24], [44, 34, 17], [78, 34, 17], [60, 22, 15], [24, 76, 13], [96, 74, 12]]) K.push([x + (r() - .5) * 13, y + (r() - .5) * 11, q * (.8 + r() * .3)]); const L = [];
+  for (const [kx, ky, kr] of K.map(fit)) { const n = kr * kr * .62 | 0; for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * kr * (.82 + Math.sin(a * 3 + kx) * .2), x = kx + Math.cos(a) * d * 1.12, y = ky + Math.sin(a) * d * .8, l = .46 - Math.cos(a) * d / kr * .2 - Math.sin(a) * d / kr * .4 - (y - 60) * .0022 + (r() - .5) * .34; L.push([l, x, y, r() * 3.14, 1.5 + r() * 1.9]); } }
+  L.sort((a, b) => a[0] - b[0]); for (const [l, x, y, a, z] of L) { g.fillStyle = LEAF[l < .22 ? 0 : l < .5 ? 1 : l < .8 ? 2 : 3]; g.beginPath(); g.ellipse(x, y, z, z * .5, a, 0, 7); g.fill(); }
+}
+function crag(g, x, y, a, b, sd, C = ['#352e2c', '#4b433e', '#645950', '#857767']) {
+  const r = rng(sd * 13), n = 9, p = []; for (let i = 0; i < n; i++) { const t = i / n * 6.283 + (r() - .5) * .3, q = .84 + r() * .26; p.push([x + Math.cos(t) * a * q, y + Math.sin(t) * b * q]); } const poly = (L, c) => { g.fillStyle = c; g.beginPath(); L.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.fill(); }, m = [x - a * .12, y - b * .22], m2 = [x + a * .22, y + b * .12];
+  poly(p, '#2c2726'); for (let i = 0; i < n; i++) { const u = p[i], w = p[(i + 1) % n], cx = (u[0] + w[0]) / 2 - x, cy = (u[1] + w[1]) / 2 - y, l = .42 - cx / a * .26 - cy / b * .36 + (r() - .5) * .16; poly([u, w, i % 2 ? m : m2], C[Math.max(0, Math.min(3, l * 4 | 0))]); }
+  g.strokeStyle = 'rgba(16,11,10,.7)'; g.lineWidth = .8; for (let i = 0; i < 3; i++) { let X = x + (r() - .6) * a, Y = y - b * .5 + r() * b * .5; g.beginPath(); g.moveTo(X, Y); for (let j = 0; j < 4; j++) g.lineTo(X += (r() - .35) * 5, Y += r() * 4); g.stroke(); }
+}
+
+/* Laub aus einzelnen Blättern statt glatter Kugeln. L: Mitte und Halbmesser, C: vier Farben von dunkel nach hell */
+function leafy(g, L, C, sd = 1, z0 = 1.3) {
+  const r = rng(sd * 17 + 3), A = []; for (const [x, y, a, b] of L) { ctxOval(g, C[0], x, y, a * .8, b * .8); const n = a * b * .8 | 0; for (let i = 0; i < n; i++) { const t = r() * 6.283, d = Math.sqrt(r()) * (.94 + r() * .16), u = Math.cos(t) * d, v = Math.sin(t) * d; A.push([.46 - u * .2 - v * .38 + (r() - .5) * .36, x + u * a, y + v * b, r() * 3.14, z0 + r() * 1.5]); } }
+  A.sort((a, b) => a[0] - b[0]); for (const [l, x, y, a, z] of A) { g.fillStyle = C[l < .24 ? 0 : l < .52 ? 1 : l < .8 ? 2 : 3]; g.beginPath(); g.ellipse(x, y, z, z * .52, a, 0, 7); g.fill(); }
+}
+function ctxOval(g, c, x, y, a, b) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); }
+const ramp4 = c => [dark(c, .66), dark(c, .38), c, light(c, .2)];
