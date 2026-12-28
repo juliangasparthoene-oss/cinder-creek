@@ -1,0 +1,65 @@
+name: Programm bauen
+# Läuft nur, wenn sich das Programm selbst ändert. Neue Spielversionen kommen über update/ und brauchen keinen Bau.
+on:
+  push:
+    tags: ['programm-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bauen:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, name: Mac, datei: Cinder-Creek-Mac.dmg }
+          - { os: windows-latest, name: Windows, datei: Cinder-Creek-Windows.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: app
+      - run: npx electron-builder ${{ matrix.name == 'Mac' && '--mac' || '--win' }} --publish never
+        working-directory: app
+      - name: Fertiges Programm starten und prüfen (Mac)
+        if: matrix.name == 'Mac'
+        run: |
+          mkdir -p /tmp/bild && hdiutil attach fertig/Cinder-Creek-Mac.dmg -mountpoint /tmp/dmg -nobrowse
+          cp -R "/tmp/dmg/Cinder Creek.app" /tmp/ && hdiutil detach /tmp/dmg
+          codesign --verify --deep --strict --verbose=2 "/tmp/Cinder Creek.app"
+          lipo -archs "/tmp/Cinder Creek.app/Contents/MacOS/Cinder Creek"
+          CC_DATEN=/tmp/daten CC_PROBE=/tmp/bild/Mac.png perl -e 'alarm 150; exec @ARGV' "/tmp/Cinder Creek.app/Contents/MacOS/Cinder Creek"
+          mkdir -p bild && cp /tmp/bild/Mac.png bild/
+      - name: Fertiges Programm installieren, starten und prüfen (Windows)
+        if: matrix.name == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "fertig\Cinder-Creek-Windows.exe" -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Cinder Creek.exe' | Select-Object -First 1
+          Write-Host $exe.FullName
+          Get-Process 'Cinder Creek' -ErrorAction SilentlyContinue | Stop-Process -Force
+          New-Item -ItemType Directory -Force bild | Out-Null
+          $env:CC_DATEN = "$env:TEMP\daten"; $env:CC_PROBE = "$PWD\bild\Windows.png"
+          $p = Start-Process -FilePath $exe.FullName -PassThru -RedirectStandardOutput aus.txt -RedirectStandardError err.txt
+          if (-not $p.WaitForExit(150000)) { $p.Kill(); Get-Content aus.txt, err.txt; throw 'Zeit abgelaufen' }
+          Get-Content aus.txt; if ($p.ExitCode -ne 0) { Get-Content err.txt; throw "Ende mit $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: 'bild-${{ matrix.name }}', path: bild, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v5
+        with: { name: 'programm-${{ matrix.name }}', path: 'fertig/${{ matrix.datei }}', compression-level: 0 }
+  release:
+    if: startsWith(github.ref, 'refs/tags/programm-')
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v6
+        with: { pattern: 'programm-*', merge-multiple: true, path: fertig }
+      - env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
+        run: gh release create "$TAG" fertig/* --repo "$GITHUB_REPOSITORY" --title "Cinder Creek für Mac und Windows" --notes "Mac - Cinder-Creek-Mac.dmg, Windows - Cinder-Creek-Windows.exe. Neue Spielversionen lädt das Programm beim Start von selbst."

@@ -1,0 +1,24 @@
+{
+  "name": "cinder-creek",
+  "productName": "Cinder Creek",
+  "version": "1.0.0",
+  "description": "Düsteres Farm- und Aufbauspiel im Wilden Westen",
+  "author": "Cinder Creek",
+  "private": true,
+  "main": "main.js",
+  "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "io.github.cindercreek.spiel",
+    "productName": "Cinder Creek",
+    "electronLanguages": ["de", "en", "en-US"],
+    "files": ["main.js", "preload.js", "updater.js", "laden.html", "spiel/**/*"],
+    "asar": true,
+    "directories": { "output": "../fertig", "buildResources": "icon" },
+    "mac": { "category": "public.app-category.role-playing-games", "icon": "icon/icon.png", "identity": "-", "hardenedRuntime": false, "target": [{ "target": "dmg", "arch": ["universal"] }], "artifactName": "Cinder-Creek-Mac.${ext}" },
+    "dmg": { "title": "Cinder Creek", "sign": false },
+    "win": { "icon": "icon/icon.png", "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "Cinder-Creek-Windows.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "deleteAppDataOnUninstall": false, "shortcutName": "Cinder Creek" },
+    "linux": { "icon": "icon/icon.png", "target": ["dir"], "category": "Game" }
+  }
+}
