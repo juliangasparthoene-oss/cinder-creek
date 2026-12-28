@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, name: Mac, datei: Cinder-Creek-Mac.dmg }
+          - { os: macos-15-intel, name: Mac, datei: Cinder-Creek-Mac.dmg }
           - { os: windows-latest, name: Windows, datei: Cinder-Creek-Windows.exe }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -37,7 +37,7 @@ jobs:
           CC_DATEN=/tmp/daten CC_PROBE=/tmp/bild/Mac.png perl -e 'alarm 150; exec { $ARGV[0] } @ARGV or die $!' "/tmp/Cinder Creek.app/Contents/MacOS/Cinder Creek"
           test -s /tmp/bild/Mac.png
           # noch einmal mit dem normalen Datenordner, über den Finder-Weg
-          open -W -n "/tmp/Cinder Creek.app" --env CC_PROBE=/tmp/bild/Mac-normal.png
+          perl -e 'alarm 150; exec @ARGV or die $!' open -W -n "/tmp/Cinder Creek.app" --env CC_PROBE=/tmp/bild/Mac-normal.png
           test -s /tmp/bild/Mac-normal.png && ls "$HOME/Library/Application Support/" | grep -i cinder
           mkdir -p bild && cp /tmp/bild/*.png bild/
       - name: Fertiges Programm installieren, starten und prüfen (Windows)
@@ -58,6 +58,20 @@ jobs:
         with: { name: 'bild-${{ matrix.name }}', path: bild, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v5
         with: { name: 'programm-${{ matrix.name }}', path: 'fertig/${{ matrix.datei }}', compression-level: 0 }
+  # Dasselbe Programm auf einem Mac mit Apple-Chip. Diese Rechner sind bei GitHub manchmal knapp, darum hält das kein Release auf.
+  apple-chip:
+    needs: bauen
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v6
+        with: { name: programm-Mac, path: fertig }
+      - run: |
+          mkdir -p /tmp/bild && hdiutil attach fertig/Cinder-Creek-Mac.dmg -mountpoint /tmp/dmg -nobrowse
+          cp -R "/tmp/dmg/Cinder Creek.app" /tmp/ && hdiutil detach /tmp/dmg
+          codesign --verify --deep --strict "/tmp/Cinder Creek.app"
+          CC_DATEN=/tmp/daten CC_PROBE=/tmp/bild/Mac.png perl -e 'alarm 150; exec { $ARGV[0] } @ARGV or die $!' "/tmp/Cinder Creek.app/Contents/MacOS/Cinder Creek"
+          test -s /tmp/bild/Mac.png
   release:
     needs: bauen
     runs-on: ubuntu-latest
