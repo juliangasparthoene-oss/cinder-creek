@@ -1,7 +1,7 @@
 {
- "nr": 1,
- "name": "28. Dezember 2026",
+ "nr": 2,
+ "name": "28.12.2026",
  "programm": 1,
- "datei": "spiel-1.json.gz",
- "sha256": "c2b931a84c7e2df270e1a7fe29607a50ca1acc51d2e87672d51c7200fabb3ca0"
+ "datei": "spiel-2.json.gz",
+ "sha256": "876b36fd7a1d9cf37ec209e5d36f8ea2303cc853bb644c532a9a7118c60a5cdf"
 }

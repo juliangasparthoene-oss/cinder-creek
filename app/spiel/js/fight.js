@@ -18,7 +18,7 @@ function hitMul(f, w, a) {
   let m = 1; w.big = 0; if (w.hd) { m *= 1.75; w.big = 1; if (!(f.hdT > time)) { f.hdT = time + .4; say('KOPFSCHUSS', f.x, f.y - 50, '#ff9a3a'); } }
   if (w.perf) m *= 1.25; if (p.focus > 0) { m *= 1.4; w.big = 1; } if (f.ld > 0 || f.open > 0) m *= 1.2; return m;
 }
-const HEAVY = f => f.k === 'boss' || f.k === 'capt' || f.k === 'grizz' || f.k === 'gat' || f.k === 'moer' || f.k === 'thorne' || f.k === 'pell' || f.mine && FOE[f.k].boss;
+const HEAVY = f => f.k === 'boss' || f.k === 'capt' || f.k === 'grizz' || f.k === 'gat' || f.k === 'moer' || f.k === 'thorne' || f.k === 'pell' || f.kg || f.mine && FOE[f.k].boss;
 function hitFeel(f, d, w) {
   FT.stop = Math.max(FT.stop, f.hp <= 0 ? .055 : w.big ? .045 : .018); if (w.saug && FT.steal <= 0) { FT.steal = .35; healMe(1.5); }
   if (HEAVY(f) || f.wild || f.hp <= 0) return; f.po = (f.po || 0) + d; if (f.po > f.max * .42) { f.po = 0; f.stun = Math.max(f.stun || 0, .4); f.aim = 0; f.wind = 0; f.lg = 0; f.cd = Math.max(f.cd, .5); }
@@ -42,15 +42,15 @@ function foeLoad(f, dt, d, a, D) {
   if (f.k !== 'boss' && !HEAVY(f) && (f.sh || 0) >= (f.k === 'rifle' ? 3 : 4)) { f.sh = 0; f.ld = isHard() ? 1.3 : 1.8; say('MAGAZIN LEER', f.x, f.y - 48, '#cfc6a8'); sfx('load'); return true; } return false;
 }
 function shieldStop(f, s) {
-  if (f.k !== 'schild' || f.open > 0 || f.stun > 0 || f.lg > 0) return false; const q = Math.atan2(-s.vy, -s.vx) - (f.sa ?? 0); if (Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > 1.05) return false;
-  puff(s.x, s.y, '#e8c878', 4); sfx('clink'); f.ag = 1; f.shp = (f.shp ?? 110) - s.dmg; if (f.shp <= 0) { f.open = 1e9; say('SCHILD ZERBROCHEN', f.x, f.y - 48, '#ffc24a'); sfx('break'); puff(f.x, f.y - 14, '#6a4a34', 12); } return true;
+  if (f.k !== 'schild' && !f.plate || f.open > 0 || f.stun > 0 || f.lg > 0) return false; const q = Math.atan2(-s.vy, -s.vx) - (f.sa ?? 0); if (Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > 1.05) return false;
+  puff(s.x, s.y, '#e8c878', 4); sfx('clink'); f.ag = 1; f.shp = (f.shp ?? 110) - s.dmg; if (f.shp <= 0) { f.open = 1e9; say(f.plate ? 'PLATTE ZERBROCHEN' : 'SCHILD ZERBROCHEN', f.x, f.y - 48, '#ffc24a'); sfx('break'); puff(f.x, f.y - 14, '#6a4a34', 12); } return true;
 }
 function kick() {
   if (FT.kick > 0 || p.roll > 0 || p.ride || !['play', 'hell'].includes(mode) || ZG) return; FT.kick = .9; const a = HL ? hAim() : aimAngle(), L = HL ? HL.foes : foes; let n = 0; faceTo(Math.cos(a), Math.sin(a)); sfx('swingb');
   for (let i = 0; i < 5; i++) parts.push({ x: p.x + Math.cos(a) * 12, y: p.y - 4 + Math.sin(a) * 10, vx: Math.cos(a) * rand(20, 60), vy: Math.sin(a) * 30 + rand(-24, 0), l: rand(.2, .45), c: 'rgba(200,180,150,.7)', s: 2 });
   for (const f of L.slice()) { if (f.dead || f.fade) continue; const dx = f.x - p.x, dy = f.y - p.y, d = Math.hypot(dx, dy); if (d > 27 || d > 10 && !inArc(dx, dy, a, 2)) continue; const b = Math.atan2(dy, dx); n++;
     if (HL) { if (f.k !== 'boss') { f.aim = 0; f.cd = Math.max(f.cd || 0, .7); } hHit(f, 6 + HL.depth, b, f.k === 'boss' ? 0 : 20); continue; }
-    if (!HEAVY(f)) { f.aim = 0; f.wind = 0; f.lg = 0; f.stun = Math.max(f.stun || 0, .7); if (f.k === 'schild') f.open = Math.max(f.open || 0, 2.6); for (let i = 0; i < 6; i++) moveEnt(f, Math.cos(b) * 4, Math.sin(b) * 4, 'e'); }
+    if (f.plate) f.open = Math.max(f.open || 0, 2.6); if (!HEAVY(f)) { f.aim = 0; f.wind = 0; f.lg = 0; f.stun = Math.max(f.stun || 0, .7); if (f.k === 'schild') f.open = Math.max(f.open || 0, 2.6); for (let i = 0; i < 6; i++) moveEnt(f, Math.cos(b) * 4, Math.sin(b) * 4, 'e'); }
     hurtFoe(f, 6, b, 0, null); }
   if (n) { shake = Math.max(shake, 3); FT.stop = .04; sfx('thump'); }
 }

@@ -122,7 +122,7 @@ function encNear() { if (S.pro) return null; if (S.schatz && !S.schatz.r && !MN 
 function encUse(n) {
   if (n.enc === 'dig') { const s = S.schatz; S.schatz = null; sfx('dig'); shake = 4; puff(s.x, s.y, '#8f5a40', 20); drop('money', Math.round(rand(140, 240) * (1 + Math.min(60, S.day) * .012)), s.x, s.y); drop(pick(['silber', 'gold', 'erz']), 3, s.x, s.y); dropArm(rollArm(armLuck() + 2), s.x + 14, s.y + 6); bigCard('Der Schatz', 'Genau unter dem Kreuz'); sfx('win'); return save(true); }
   const e = enc; if (!e) return; if (e.star) { const c = MN ? 2 : 3; S.runes += 4; drop('silber', c, e.x, e.y); if (Math.random() < .14) { const X = e.x, Y = e.y; setTimeout(() => S && legFind('stern', X, Y), 1800); } drop('erz', 2, e.x, e.y); puff(e.x, e.y, '#9fd8ff', 16); toast('Das Metall ist noch warm. Darin glühen vier Runen.'); sfx('soul'); enc = null; hud(true); return save(true); }
-  if (e.run) { e.done = 1; e.run = 0; e.l = 3; const m = 45 + S.day * 2; S.money += m; S.ruf = clamp(S.ruf + 1, -10, 10); say('+' + m + ' $', p.x, p.y - 40, '#ffe29a'); toast(`Der Besitzer kommt angerannt und gibt dir ${m} $.`); sfx('coin'); return save(true); }
+  if (e.run) { e.done = 1; e.run = 0; e.l = 3; const m = 45 + S.day * 2; S.money += m; fame(1, 'Jemandem in Not geholfen'); say('+' + m + ' $', p.x, p.y - 40, '#ffe29a'); toast(`Der Besitzer kommt angerannt und gibt dir ${m} $.`); sfx('coin'); return save(true); }
   const D = ENC[e.k]; tk = null; openEvent({ k: e.k, enc: 1, c: D.c, n: D.n, sub: D.sub, a: D.a, q: D.q || '„Eil-Telegramm! Eigentlich für Otis. Aber Sie sehen aus, als könnten Sie es gebrauchen.“' });
 }
 function drawEnc(push, lights) {

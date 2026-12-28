@@ -50,7 +50,7 @@ let hintT = 0; function countryStep(dt) {
   if (S.askHard) { if (mode === 'play' && !foes.some(f => f.ag)) { openHard(); delete S.askHard; } return; }
   if (S.askLook) { if (mode === 'play' && !foes.some(f => f.ag) && !raid) { delete S.askLook; S.v20 = 1; save(true); if (!S.look) openLook(); } return; }
   if (S.v20) { S.v20 = 0; return toast(`Neu: Farmverwaltung. ${touch.on ? 'Tippe auf „Farm“' : 'Drück L'} für Aussehen, Umstellen und Personal. Sieben neue Leute warten im Land auf Arbeit.`, true); }
-  if (S.v21) { toast('Neu: Stadt und Farm haben viel mehr Platz. Nördlich der Hauptstraße liegt jetzt die Oberstadt. Deine Gebäude stehen, wo sie waren.', true); S.v21 = 0; }
+  if (S.v22) { toast('Neu: Vor dem Büro des Sheriffs hängen Steckbriefe. Was du tust, verändert jetzt deinen Ruf. Du findest ihn in der Tasche.', true); S.v22 = 0; } else if (S.v21) { toast('Neu: Stadt und Farm haben viel mehr Platz. Nördlich der Hauptstraße liegt jetzt die Oberstadt. Deine Gebäude stehen, wo sie waren.', true); S.v21 = 0; }
   if (S.v18 && !S.v17) { toast('Neu: Im Süden der Stadt beginnt eine große Flusslandschaft. Und manchmal steht jemand aus dem Dorf auf deinem Hof.', true); S.v18 = 0; }
   else if (S.v17) { toast(`Neu: Essen heilt etwa doppelt so viel, der Lagerschuppen hat ein eigenes Lager, und der Kampf ist schneller. ${touch.on ? 'Tippe beim Nachladen im hellen Feld noch einmal auf „Laden“.' : 'V tritt zu. Drück beim Nachladen im hellen Feld noch einmal R.'}`, true); S.v17 = 0; }
   else if (S.v15) { toast(`Neu: Wunden heilen nur noch durch Essen oder Tonikum. ${touch.on ? 'Verletzt erscheint über den Balken ein Knopf dafür.' : 'G isst etwas aus der Tasche, Q trinkt ein Tonikum.'}`, true); S.v15 = 0; }

@@ -109,7 +109,7 @@ function campFill() {
 }
 function campKill(f) {
   if (!f.cp || f.xtra || f.k === 'boss') return; const c = S.camps[f.cp]; if (!c || c.clr) return; const i = c.f.indexOf(f.k); if (i >= 0) c.f.splice(i, 1); S.cday = S.day; S.thr = Math.max(0, S.thr - 1.2); if (c.f.length) return;
-  c.clr = 1; c.box = 1; c.d = S.day; c.cd = S.day + ri(2, 4); S.thr = Math.max(0, S.thr - [0, 20, 30, 45][c.t]); S.stat.camps = (S.stat.camps || 0) + 1; if (f.cp === 'fort') S.fortClr = 1; campLook(f.cp); sfx('win'); let m = 'Die Kiste der Bande gehört jetzt dir. Die Gefahr für deine Farm ist gesunken.';
+  c.clr = 1; c.box = 1; c.d = S.day; c.cd = S.day + ri(2, 4); S.thr = Math.max(0, S.thr - [0, 20, 30, 45][c.t]); S.stat.camps = (S.stat.camps || 0) + 1; if (f.cp === 'fort') S.fortClr = 1; campLook(f.cp); fame(c.t > 1 ? 1 : .5, `Lager geräumt: ${NCAMP[f.cp].n}`); sfx('win'); let m = 'Die Kiste der Bande gehört jetzt dir. Die Gefahr für deine Farm ist gesunken.';
   if (S.raidDay === S.day && !raid && !staub() && S.thr < 40) { S.raidDay = 0; m = 'Die Reiter, die heute Nacht kommen wollten, haben es sich anders überlegt.'; } bigCard(NCAMP[f.cp].n, 'Lager geräumt'); toast(m); save(true);
 }
 function campLoot(k) {
