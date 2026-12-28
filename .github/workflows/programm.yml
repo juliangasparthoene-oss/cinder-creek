@@ -34,8 +34,12 @@ jobs:
           cp -R "/tmp/dmg/Cinder Creek.app" /tmp/ && hdiutil detach /tmp/dmg
           codesign --verify --deep --strict --verbose=2 "/tmp/Cinder Creek.app"
           lipo -archs "/tmp/Cinder Creek.app/Contents/MacOS/Cinder Creek"
-          CC_DATEN=/tmp/daten CC_PROBE=/tmp/bild/Mac.png perl -e 'alarm 150; exec @ARGV' "/tmp/Cinder Creek.app/Contents/MacOS/Cinder Creek"
-          mkdir -p bild && cp /tmp/bild/Mac.png bild/
+          CC_DATEN=/tmp/daten CC_PROBE=/tmp/bild/Mac.png perl -e 'alarm 150; exec { $ARGV[0] } @ARGV or die $!' "/tmp/Cinder Creek.app/Contents/MacOS/Cinder Creek"
+          test -s /tmp/bild/Mac.png
+          # noch einmal mit dem normalen Datenordner, über den Finder-Weg
+          open -W -n "/tmp/Cinder Creek.app" --env CC_PROBE=/tmp/bild/Mac-normal.png
+          test -s /tmp/bild/Mac-normal.png && ls "$HOME/Library/Application Support/" | grep -i cinder
+          mkdir -p bild && cp /tmp/bild/*.png bild/
       - name: Fertiges Programm installieren, starten und prüfen (Windows)
         if: matrix.name == 'Windows'
         shell: pwsh

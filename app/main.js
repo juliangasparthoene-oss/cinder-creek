@@ -7,6 +7,7 @@ const SHELL = 1;                     // steigt nur, wenn das Programm selbst neu
 const SEITE = 'https://github.com/juliangasparthoene-oss/cinder-creek/releases/latest';
 const UPDATE = process.env.CC_UPDATE || 'https://raw.githubusercontent.com/juliangasparthoene-oss/cinder-creek/main/update/version.json';
 const PROBE = process.env.CC_PROBE;  // Selbsttest beim Bauen: startet das Spiel, macht ein Bild und beendet sich
+if (process.env.CC_DATEN) fs.mkdirSync(process.env.CC_DATEN, { recursive: true });
 if (process.env.CC_DATEN) app.setPath('userData', process.env.CC_DATEN);
 
 /* Das Spiel läuft unter einer festen eigenen Adresse. So bleibt der Spielstand bei jedem Update erhalten. */
