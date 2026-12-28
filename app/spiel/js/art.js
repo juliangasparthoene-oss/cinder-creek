@@ -4,9 +4,9 @@
 /* Blatt: Reihen vorn, hinten, seitlich nach rechts. Maße in doppelter Auflösung, Ursprung: Mitte und Fußlinie */
 const FW = 24, FH = 36, FN = 6;
 function fig(o, { w = FW, h = FH, n = FN, foot = 33, k = 1, rows = [0, 1, 2] } = {}) {
-  const N = n > 1 ? n * 2 : 1, I = N > 1 && rows.length > 1 ? 7 : 0, draw = () => { const [C, G] = cv(w * 2 * (N + I), h * 2 * rows.length), sk = o.skin || '#e0a878', hr = o.hair || '#3a241c', sh = o.shirt, pa = o.pants || '#4a4a5c', bo = o.boots || '#4a2c20', co = o.coat, ha = o.hat, be = '#3a2018', ln = '#1c1218';
-  rows.forEach((d, ri) => { for (let f = 0; f < N + I; f++) {
-    const [fr, q] = cv(w * 2, h * 2), st = f < N, bl = f === N + 6, br = st || bl ? 0 : .5 - .5 * Math.cos((f - N) / 6 * 6.283), b1 = Math.round(br * 1.5 * k), b2 = Math.round(br * 2.4 * k), s = st ? Math.sin(f / N * 6.283) : 0, F = foot * 2, by = Math.round(Math.abs(s) * 2 * k), side = d === 2, back = d === 1, X = v => w + Math.round(v * k), Y = v => F + Math.round(v * k) - by, Z = v => Math.max(1, Math.round(v * k));
+  const N = n > 1 ? n * 2 : 1, I = N > 1 && rows.length > 1 ? 7 : 0, draw = function* (z) { const [C, G] = (z ? cvp : cv)(w * (z || 1) * 2 * (N + I), h * 2 * (z || 1) * rows.length), sk = o.skin || '#e0a878', hr = o.hair || '#3a241c', sh = o.shirt, pa = o.pants || '#4a4a5c', bo = o.boots || '#4a2c20', co = o.coat, ha = o.hat, be = '#3a2018', ln = '#1c1218';
+  for (const [ri, d] of rows.entries()) { for (let f = 0; f < N + I; f++) {
+    const [fr, q] = z ? cvz(w * 2, h * 2) : cv(w * 2, h * 2), st = f < N, bl = f === N + 6, br = st || bl ? 0 : .5 - .5 * Math.cos((f - N) / 6 * 6.283), b1 = Math.round(br * 1.5 * k), b2 = Math.round(br * 2.4 * k), s = st ? Math.sin(f / N * 6.283) : 0, F = foot * 2, by = Math.round(Math.abs(s) * 2 * k), side = d === 2, back = d === 1, X = v => w + Math.round(v * k), Y = v => F + Math.round(v * k) - by, Z = v => Math.max(1, Math.round(v * k));
     /* Rumpf und Kopf haben eigene Maße: schmale Schultern, lange Beine, kleiner Kopf */
     const V = v => Y((v + 11) * 1.13 - 19) - b1, K = v => Y(-35 + (v + 25) * .76) - b2, U = o.fem ? .8 : .9, HS = .76;
     const R = (col, x, y, a, b, r = 0) => rr(q, col, X(x * U), V(y), Z(a * U), Z(b * 1.13), r * k), B = (col, x, y, a, b, r = 0, l) => shade(q, col, X(x * U), V(y), Z(a * U), Z(b * 1.13), r * k, l);
@@ -48,10 +48,11 @@ function fig(o, { w = FW, h = FH, n = FN, foot = 33, k = 1, rows = [0, 1, 2] } =
     if (o.antler) for (const m of [-1, 1]) { for (let i = 0; i < 9; i++) RH(o.antler, m * (6 + i * 1.3) - 1, -52 - i * 1.7, 3, 3); RH(o.antler, m * 14 - 3, -58, 7, 2); RH(o.antler, m * 17 - 1, -65, 2, 8); }
     /* große Waffen der Bosse */
     if (o.arm) { const x = 15 + sw * .4, W2 = '#8a5a34', M = '#aeb8c4', y = -s * 2; if (o.arm === 'axe') { B(W2, x, -46 + y, 4, 42, 1, 1); for (const m of [-1, 1]) B(M, m > 0 ? x + 3 : x - 11, -46 + y, 12, 16, 5, 1); R(o.glow, x, -41 + y, 4, 5, 1); } if (o.arm === 'staff') { B(W2, x + 1, -48 + y, 3, 46, 1, 1); B(o.glow, x - 4, -60 + y, 13, 13, 6, 1); R('#fff', x - 1, -57 + y, 4, 4, 2); } if (o.arm === 'shovel') { B(W2, x + 1, -48 + y, 3, 34, 1, 1); B(M, x - 3, -16 + y, 11, 14, 4, 1); } if (o.arm === 'chain') { for (let i = 0; i < 4; i++) R(i % 2 ? '#8a94a0' : '#5c6470', x + i % 2, -20 + i * 3, 4, 3, 1); B('#8a94a0', x - 4, -11, 12, 10, 5, 1); } }
-    if (o.deco) o.deco(RH, d, BH); tone(fr); outline(fr, null, 1); G.drawImage(fr, f * w * 2, ri * h * 2);
-  } }); return C; };
+    if (o.deco) o.deco(RH, d, BH); if (z) figFine(o, R, RH, side, back, bl); tone(fr); outline(fr, null, 1); if (z) fine(fr, 1); G.drawImage(fr, f * w * 2 * (z || 1), ri * h * 2 * (z || 1));
+    if (z) yield;
+  } } return C; };
   /* Gezeichnet wird erst, wenn die Figur gebraucht wird */
-  let C = null; return { lz: 1, width: w * (N + I), height: h * rows.length, get hd() { return C || (C = draw()); }, fw: w, fh: h, fn: N, fk: N / n, idl: I, foot };
+  let C = null; return { lz: 1, width: w * (N + I), height: h * rows.length, get hd() { return C || (C = runG(draw())); }, get uhd() { return runG(draw(2)); }, job: () => draw(2), fw: w, fh: h, fn: N, fk: N / n, idl: I, foot };
 }
 const person = o => fig(o);
 const PEOPLE = {

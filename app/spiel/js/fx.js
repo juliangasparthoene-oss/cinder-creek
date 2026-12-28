@@ -3,6 +3,12 @@
 const FXN = ['Aus', 'Sparsam', 'Voll'], FXKEY = 'cinder-fx'; let fxLv = 2, fxAuto = 1, fxGL = null, fxBad = 0, fxSlow = 0, fxT0 = 0, fxWarm = 0, wetK = 0;
 try { const v = localStorage.getItem(FXKEY); if (v !== null && v !== '') { fxLv = clamp(+v | 0, 0, 2); fxAuto = 0; } } catch (e) { }
 function setFx(v, auto) { fxLv = v; fxSlow = fxWarm = 0; if (!auto) { fxAuto = 0; try { localStorage.setItem(FXKEY, v); } catch (e) { } } }
+/* Auflösung: automatisch, fein oder normal */
+const HQN = { 0: 'Automatisch', 2: 'Normal', 4: 'Fein' }; let hqAuto = HQSET ? 0 : 1, hqN = 0, hqS = 0;
+/* Läuft das Spiel mit der feinen Auflösung nicht flüssig, geht es von selbst auf die normale zurück */
+function hqWatch(d) { if (!hqAuto || HQ < 4 || document.hidden || d > .3 || !d) return; hqN++; if (hqN > 90) hqS += ((d > .027 ? 1 : 0) - hqS) * .015; if (hqN > 260 && hqS > .55) { hqAuto = 0; setHQ(2, 1); fxSlow = fxWarm = 0; toast('Die Auflösung ist jetzt niedriger, damit das Spiel flüssig bleibt. Im Menü kannst du sie ändern.'); } }
+function setHQ(v, auto) { HQSET = v; if (!auto) { hqAuto = v ? 0 : 1; hqN = hqS = 0; try { localStorage.setItem('cinder-hq', v); } catch (e) { } } resize(); if (v !== 2) fineWarm(); }
+ACT.hq = () => { setHQ({ 0: 4, 4: 2, 2: 0 }[HQSET]); panel(); };
 ACT.fx = () => { setFx((fxLv + 2) % 3); panel(); };
 
 /* ---------- Was der Shader über das Bild wissen muss: Lichter, Hindernisse, Wasser ---------- */
@@ -37,15 +43,15 @@ vec3 c=ty<.5?vec3(1.,.72,.4):ty<1.5?vec3(.5,.58,.86):vec3(.5,.36,.18);l+=c*k*uCo
 const FXB = FXH + 'uniform sampler2D uS,uLt;uniform float uTh;void main(){vec3 c=texture2D(uS,v).rgb*texture2D(uLt,v).rgb*2.;float m=max(c.r,max(c.g,c.b)),s=m-min(c.r,min(c.g,c.b));gl_FragColor=vec4(c*smoothstep(uTh,uTh+.3,m*(.62+s*.62)),1.);}';
 const FXU = FXH + 'uniform sampler2D uS;uniform vec2 uD;void main(){vec3 c=texture2D(uS,v).rgb*.227;for(int i=1;i<5;i++){float f=float(i);float w=i==1?.194:i==2?.122:i==3?.054:.016;c+=(texture2D(uS,v+uD*f).rgb+texture2D(uS,v-uD*f).rgb)*w;}gl_FragColor=vec4(c,1.);}';
 /* Dritter Durchgang: Wasserton, nasser Boden (ohne Spiegelungen), Nebel, Staub, Hitze, Farbstimmung */
-const fxFC = full => FXH + `uniform sampler2D uS,uO,uLt,uB;uniform vec3 uFc,uDc,uSh,uHi,uSu;uniform float uFo,uDu,uHe,uCl,uWe,uBl,uSa,uCn,uSun,uSx;
-void main(){vec2 w=uC+v*uR,u=v;${full ? 'if(uHe>0.){float h=ns(vec2(w.x*.09,w.y*.16+uT*3.2))-.5;u.x+=h*uHe*2.4/uR.x;}' : ''}vec4 o=texture2D(uO,v);vec3 c=texture2D(uS,u).rgb,l=texture2D(uLt,v).rgb*2.;vec3 am=clamp(l,0.,1.3);
+const fxFC = full => FXH + `uniform sampler2D uS,uO,uLt,uB,uB2;uniform vec2 uPx;uniform vec3 uFc,uDc,uSh,uHi,uSu;uniform float uFo,uDu,uHe,uCl,uWe,uBl,uSa,uCn,uSun,uSx;
+void main(){vec2 w=uC+v*uR,u=v;${full ? 'if(uHe>0.){float h=ns(vec2(w.x*.09,w.y*.16+uT*3.2))-.5;u.x+=h*uHe*2.4/uR.x;}' : ''}vec4 o=texture2D(uO,v);vec3 c=texture2D(uS,u).rgb,l=texture2D(uLt,v).rgb*2.;vec3 am=clamp(l,0.,1.3);${full ? 'vec3 LW=vec3(.3,.59,.11);float ra=dot(c-texture2D(uS,u-uPx*2.).rgb,LW);c*=1.+clamp(ra*.55,-.09,.12);vec2 gl=vec2(dot(texture2D(uLt,v+vec2(6.,0.)/uR).rgb-texture2D(uLt,v-vec2(6.,0.)/uR).rgb,LW),dot(texture2D(uLt,v+vec2(0.,6.)/uR).rgb-texture2D(uLt,v-vec2(0.,6.)/uR).rgb,LW));vec2 nn=vec2(dot(texture2D(uS,u+vec2(uPx.x,0.)*2.).rgb-texture2D(uS,u-vec2(uPx.x,0.)*2.).rgb,LW),dot(texture2D(uS,u+vec2(0.,uPx.y)*2.).rgb-texture2D(uS,u-vec2(0.,uPx.y)*2.).rgb,LW));l*=1.+clamp(dot(nn,-gl)*7.,-.22,.35);' : ''}
 if(uWe>.02)c*=1.-.14*uWe*(1.-o.g);
 if(uCl>0.)c*=1.-uCl*smoothstep(.46,.66,fb(w*.0042+vec2(uT*.016,uT*.006)));
 vec3 e=c*l;float lum=clamp(dot(am,vec3(.33)),0.,1.);
 if(uFo>0.){float f=fb(vec2(w.x*.0075+uT*.045,w.y*.013-uT*.012));f=smoothstep(.28,.78,f);e=mix(e,uFc*(.28+.72*am),f*uFo);}
 if(uDu>0.){float f=fb(vec2(w.x*.006-uT*.24,w.y*.021+uT*.03));f=smoothstep(.45,.85,f);e=mix(e,uDc*am,f*uDu);}
-if(uSun>0.){float s=uSx>0.?v.x:1.-v.x;float ry=fb(vec2((w.y*1.5+(uSx>0.?w.x:-w.x)*.55)*.018,uT*.03));e+=uSu*uSun*s*s*(.05+.2*smoothstep(.42,.75,ry));e*=1.+uSun*(s-.5)*.16;}
-e+=texture2D(uB,v).rgb*uBl;
+if(uSun>0.){float s=uSx>0.?v.x:1.-v.x;float ry=fb(vec2((w.y*1.5+(uSx>0.?w.x:-w.x)*.55)*.018,uT*.03));e+=uSu*uSun*s*s*(.06+.3*smoothstep(.42,.75,ry));e*=1.+uSun*(s-.5)*.16;}
+e+=texture2D(uB,v).rgb*uBl${full ? '+texture2D(uB2,v).rgb*uBl*.7' : ''};
 float y=dot(e,vec3(.299,.587,.114));e=mix(vec3(y),e,uSa);e=mix(e*uSh,e*uHi,smoothstep(.08,.62,y));e=max(e,0.);e=e/(1.+max(max(e.r,max(e.g,e.b))-.82,0.)*.7);e=mix(e,e*e*(3.-2.*clamp(e,0.,1.)),uCn);
 e+=(hs(gl_FragCoord.xy+fract(uT)*61.)-.5)*.012;gl_FragColor=vec4(e,1.);}`;
 function fxInit(full) {
@@ -53,7 +59,7 @@ function fxInit(full) {
   const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; }, vs = sh(g.VERTEX_SHADER, FXV), pr = f => { const o = g.createProgram(); g.attachShader(o, vs); g.attachShader(o, sh(g.FRAGMENT_SHADER, f)); g.bindAttribLocation(o, 0, 'a'); g.linkProgram(o); if (!g.getProgramParameter(o, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(o)); const L = {}; return { o, u: n => n in L ? L[n] : L[n] = g.getUniformLocation(o, n) }; };
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
   const tx = near => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, near ? g.NEAREST : g.LINEAR], [g.TEXTURE_MAG_FILTER, near ? g.NEAREST : g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v); return t; }, fbo = () => { const t = tx(), f = g.createFramebuffer(); return { t, f, w: 0, h: 0 }; };
-  return { c, g, full, S: tx(1), O: tx(), L: fbo(), L2: fbo(), B1: fbo(), B2: fbo(), pL: pr(fxFL(full)), pB: full ? pr(FXB) : null, pU: full ? pr(FXU) : null, pC: pr(fxFC(full)) };
+  return { c, g, full, S: tx(1), O: tx(), L: fbo(), L2: fbo(), B1: fbo(), B2: fbo(), W1: fbo(), W2: fbo(), pL: pr(fxFL(full)), pB: full ? pr(FXB) : null, pU: full ? pr(FXU) : null, pC: pr(fxFC(full)) };
 }
 const rgb1 = k => { const q = k[0] === '#' ? hex(k) : k.match(/[\d.]+/g).map(Number); return [q[0] / 255, q[1] / 255, q[2] / 255]; };
 /* Stimmung je nach Ort, Uhrzeit und Wetter */
@@ -68,18 +74,19 @@ function fxMood(cx, cy) {
 }
 let fxMs = 0; function fxRun(cx, cy) {
   const full = fxLv > 1; if (!fxGL || fxGL.full !== full) { fxGL = fxInit(full); if (!fxGL) { fxBad = 1; return false; } }
-  const G = fxGL, g = G.g, w = VW * 2, h = VH * 2; if (G.c.width !== w || G.c.height !== h) { G.c.width = w; G.c.height = h; } const size = (o, a, b) => { if (o.w === a && o.h === b) return; o.w = a; o.h = b; g.bindTexture(g.TEXTURE_2D, o.t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, a, b, 0, g.RGBA, g.UNSIGNED_BYTE, null); g.bindFramebuffer(g.FRAMEBUFFER, o.f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, o.t, 0); }; g.activeTexture(g.TEXTURE0); size(G.L, VW, VH); if (full) { size(G.L2, VW, VH); size(G.B1, VW >> 1, VH >> 1); size(G.B2, VW >> 1, VH >> 1); }
+  const G = fxGL, g = G.g, w = VW * HQ, h = VH * HQ; if (G.c.width !== w || G.c.height !== h) { G.c.width = w; G.c.height = h; } const size = (o, a, b) => { if (o.w === a && o.h === b) return; o.w = a; o.h = b; g.bindTexture(g.TEXTURE_2D, o.t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, a, b, 0, g.RGBA, g.UNSIGNED_BYTE, null); g.bindFramebuffer(g.FRAMEBUFFER, o.f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, o.t, 0); }; g.activeTexture(g.TEXTURE0); size(G.L, VW, VH); if (full) { size(G.L2, VW, VH); size(G.B1, VW >> 1, VH >> 1); size(G.B2, VW >> 1, VH >> 1); size(G.W1, VW >> 3, VH >> 3); size(G.W2, VW >> 3, VH >> 3); }
   fxMask(cx, cy); const up = (t, c) => { g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, c); }; up(G.S, canvas); up(G.O, OC); const M = fxMood(cx, cy);
   const use = (P0, to) => { g.useProgram(P0.o); g.bindFramebuffer(g.FRAMEBUFFER, to ? to.f : null); g.viewport(0, 0, to ? to.w : w, to ? to.h : h); g.uniform1f(P0.u('uF'), to ? 0 : 1); g.uniform2f(P0.u('uR'), VW, VH); g.uniform2f(P0.u('uC'), cx, cy); g.uniform1f(P0.u('uT'), time % 900); }, tex = (P0, n, i, t) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t); g.uniform1i(P0.u(n), i); }, go = () => g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
   const N = 28, L = fxL.filter(l => l[0] > -l[2] && l[0] < VW + l[2] && l[1] > -l[2] && l[1] < VH + l[2]).map(l => [...l, Math.hypot(l[0] - VW / 2, l[1] - VH / 2) - l[2]]).sort((a, b) => a[5] - b[5]), cut = L.length > N ? L[N][5] : 1e9, A = new Float32Array(N * 4); L.length = Math.min(N, L.length); /* Gibt es mehr Lampen als Plätze, blenden die fernsten weich aus */ L.forEach((l, i) => A.set([l[0], l[1], l[2], l[3] * 2 + clamp((cut - l[5]) / 45, 0, 1) * Math.min(1, l[4])], i * 4)); let k = L.length; for (const f of flash) if (k < N && !HL && !inRoom && !MN && !ZG) A.set([f.x - cx, f.y - cy, 105, 5], 4 * k++);
   use(G.pL, G.L); g.uniform3fv(G.pL.u('uA'), rgb1(fxAmb).map((v, i) => v * M.ex + (i === 2 ? .02 : .01))); g.uniform4fv(G.pL.u('uL'), A); g.uniform1f(G.pL.u('uCo'), M.co); tex(G.pL, 'uO', 0, G.O); go();
   /* Schattenkanten glätten */ if (full) for (const [a, b, x, y] of [[G.L, G.L2, .8, 0], [G.L2, G.L, 0, .8]]) { use(G.pU, b); tex(G.pU, 'uS', 0, a.t); g.uniform2f(G.pU.u('uD'), x / a.w, y / a.h); go(); }
   if (full) { use(G.pB, G.B1); tex(G.pB, 'uS', 0, G.S); tex(G.pB, 'uLt', 1, G.L.t); g.uniform1f(G.pB.u('uTh'), HL ? .5 : .62); go(); for (const [a, b, x, y] of [[G.B1, G.B2, 1.4, 0], [G.B2, G.B1, 0, 1.4], [G.B1, G.B2, 2.6, 0], [G.B2, G.B1, 0, 2.6]]) { use(G.pU, b); tex(G.pU, 'uS', 0, a.t); g.uniform2f(G.pU.u('uD'), x / a.w, y / a.h); go(); } }
-  const P0 = G.pC; use(P0, null); tex(P0, 'uS', 0, G.S); tex(P0, 'uO', 1, G.O); tex(P0, 'uLt', 2, G.L.t); tex(P0, 'uB', 3, full ? G.B1.t : G.O); const f1 = (n, v) => g.uniform1f(P0.u(n), v), f3 = (n, v) => g.uniform3fv(P0.u(n), v); f3('uFc', M.fc); f3('uDc', M.dc); f3('uSh', M.sh); f3('uHi', M.hi); f3('uSu', M.su); f1('uFo', M.fo); f1('uDu', M.du); f1('uHe', calm ? 0 : M.he); f1('uCl', M.cl); f1('uWe', M.we); f1('uBl', full ? M.bl * .55 : 0); f1('uSa', M.sa); f1('uCn', M.cn); f1('uSun', M.sun); f1('uSx', M.sx); go(); g.activeTexture(g.TEXTURE0);
+  /* zweiter, weiter Schein für Lampen, Feuer und Himmel */ if (full) for (const [a, b, x, y] of [[G.B1, G.W2, 1, 0], [G.W2, G.W1, 0, 1.2], [G.W1, G.W2, 1.8, 0], [G.W2, G.W1, 0, 1.8]]) { use(G.pU, b); tex(G.pU, 'uS', 0, a.t); g.uniform2f(G.pU.u('uD'), x / b.w, y / b.h); go(); }
+  const P0 = G.pC; use(P0, null); tex(P0, 'uB2', 4, full ? G.W1.t : G.O); g.uniform2f(P0.u('uPx'), 1 / w, 1 / h); tex(P0, 'uS', 0, G.S); tex(P0, 'uO', 1, G.O); tex(P0, 'uLt', 2, G.L.t); tex(P0, 'uB', 3, full ? G.B1.t : G.O); const f1 = (n, v) => g.uniform1f(P0.u(n), v), f3 = (n, v) => g.uniform3fv(P0.u(n), v); f3('uFc', M.fc); f3('uDc', M.dc); f3('uSh', M.sh); f3('uHi', M.hi); f3('uSu', M.su); f1('uFo', M.fo); f1('uDu', M.du); f1('uHe', calm ? 0 : M.he); f1('uCl', M.cl); f1('uWe', M.we); f1('uBl', full ? M.bl * .55 : 0); f1('uSa', M.sa); f1('uCn', M.cn); f1('uSun', M.sun); f1('uSx', M.sx); go(); g.activeTexture(g.TEXTURE0);
   ctx.drawImage(G.c, cx, cy, VW, VH); return true;
 }
 const lightMapFx = lightMap; lightMap = function (cx, cy) {
   if (!fxOn()) { fxS = []; fxC = []; return lightMapFx(cx, cy); } const now = performance.now(), d = Math.min(.2, (now - fxT0) / 1000); wetK = rainK > .1 ? Math.min(1, wetK + d * .12) : Math.max(0, wetK - d * .016);
-  /* Von selbst herunterschalten, wenn das Gerät nicht mitkommt */ if (fxAuto && !document.hidden && d < .2) { fxWarm++; if (fxWarm > 60) fxSlow += ((d > .036 ? 1 : 0) - fxSlow) * .012; if (fxWarm > 240 && fxSlow > .6) { setFx(fxLv - 1, 1); toast(fxLv ? 'Die Lichteffekte laufen jetzt sparsamer, damit das Spiel flüssig bleibt.' : 'Die Lichteffekte sind aus, damit das Spiel flüssig bleibt. Im Menü kannst du sie wieder einschalten.'); } } fxT0 = now;
+  /* Von selbst herunterschalten, wenn das Gerät nicht mitkommt */ if (fxAuto && !document.hidden && d < .2) { fxWarm++; if (fxWarm > 60) fxSlow += ((d > .036 ? 1 : 0) - fxSlow) * .012; if (fxWarm > 240 && fxSlow > .6 && !(hqAuto && HQ > 2)) { setFx(fxLv - 1, 1); toast(fxLv ? 'Die Lichteffekte laufen jetzt sparsamer, damit das Spiel flüssig bleibt.' : 'Die Lichteffekte sind aus, damit das Spiel flüssig bleibt. Im Menü kannst du sie wieder einschalten.'); } } fxT0 = now;
   let ok = false; try { ok = fxRun(cx, cy); } catch (e) { fxBad = 1; console.warn('Effekte aus:', e.message); } if (!ok) { fxS = []; fxC = []; lg.globalCompositeOperation = 'lighter'; for (const [x, y, r, i] of fxL) lg.drawImage(LIGHT[i], x - r, y - r, r * 2, r * 2); lightMapFx(cx, cy); }
 };

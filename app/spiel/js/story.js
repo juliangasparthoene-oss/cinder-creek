@@ -96,7 +96,7 @@ function label(n, x, y) { const s = (touch.on ? '' : 'E  ') + n.toUpperCase().re
 
 /* ---------- Farbstimmung ---------- */
 let VIG = null;
-function vignette() { const [c, g] = cvp(VW * 2, VH * 2); c.lw = VW; c.lh = VH; const m = g.createRadialGradient(VW, VH, Math.min(VW, VH) * .95, VW, VH, Math.hypot(VW, VH) * 1.06); m.addColorStop(0, 'rgba(10,5,4,0)'); m.addColorStop(1, 'rgba(10,5,4,.52)'); g.fillStyle = m; g.fillRect(0, 0, VW * 2, VH * 2); return c; }
+function vignette() { const [c, g] = cvp(VW * 2, VH * 2); c.whole = 1; c.lw = VW; c.lh = VH; const m = g.createRadialGradient(VW, VH, Math.min(VW, VH) * .95, VW, VH, Math.hypot(VW, VH) * 1.06); m.addColorStop(0, 'rgba(10,5,4,0)'); m.addColorStop(1, 'rgba(10,5,4,.52)'); g.fillStyle = m; g.fillRect(0, 0, VW * 2, VH * 2); return c; }
 function grade() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); const eye = S && S.eyeOn; if (eye) { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,.75)'; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = 'rgba(220,120,40,.4)'; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
   if (eye) { for (const f of foes) { const x = f.x - cam.x, y = f.y - 16 - cam.y; P(ctx, '#d8261c', x - 4, y, 9, 1); P(ctx, '#d8261c', x, y - 4, 1, 9); } }

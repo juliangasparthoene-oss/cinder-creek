@@ -226,3 +226,4 @@ function northMap(g, lab) {
   folkMap(M, lab); southMap(M, lab); if (S.seen.o_hoehle && !S.pets.bear) { M(DEN.x, -60, '#8a5a34'); lab('GRIZZLY', DEN.x * 4, -226); }
 }
 northWarm();
+fineWarm();

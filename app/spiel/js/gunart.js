@@ -68,7 +68,7 @@ armArt.hellshot = (P, C, s) => { armArt.pump(P, { ...C, m: '#4c3230', d: '#24161
 const armC = r => { const m = AMET[r], w = AWOOD[r]; return { m, d: dark(m, .46), l: light(m, .5), w, wl: light(w, .2), wd: dark(w, .4), t: ATRIM[r], r }; };
 /* s: mit Hebel, Kammergriff und Vorderschaft, die im Spiel beweglich darüber gezeichnet werden */
 function armDraw(k, C, K, s) { const [c, g] = cv(96 * K, 36 * K); armArt[k](pen(g, K), C, s); return outline(c, null, K > 1 ? 2 : 1); }
-const ASPR = {}; function armSpr(k, r, s) { const id = k + r + (s ? 's' : ''); if (ASPR[id]) return ASPR[id]; const h = armDraw(k, armC(r), 1, s), [c, g] = cv(48, 18); g.imageSmoothingEnabled = true; g.drawImage(h, 0, 0, 48, 18); c.hd = h; return ASPR[id] = c; }
+const ASPR = {}; function armSpr(k, r, s) { const id = k + r + (s ? 's' : ''); if (ASPR[id]) return ASPR[id]; const h = armDraw(k, armC(r), 1, s), [c, g] = cv(48, 18); g.imageSmoothingEnabled = true; g.drawImage(h, 0, 0, 48, 18); c.hd = h; c.mk = () => fine(armDraw(k, armC(r), 2, s)); return ASPR[id] = c; }
 /* zugeschnittenes, großes Bild für Menüs. Alle Waffen im selben Maßstab */
 function bigArm(k, C) { const s = armDraw(k, C, 3, 1), W = s.width, H = s.height, d = s.getContext('2d').getImageData(0, 0, W, H).data; let a = W, b = 0, t = H, u = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x); t = Math.min(t, y); u = Math.max(u, y); } const [c, g] = cvp(b - a + 1, u - t + 1); g.drawImage(s, -a, -t); return { u: c.toDataURL(), w: c.width / 6, h: c.height / 6 }; }
 const armU = {}, armURL = it => armU[it.k + it.r] || (armU[it.k + it.r] = bigArm(it.k, armC(it.r)));

@@ -56,9 +56,22 @@ function drawFallen(push, dt) {
 }
 
 /* ---------- Teilchen, Wind, Feuer ---------- */
-function dPart(q) { const a = clamp(q.l * 4.5, 0, 1); ctx.globalAlpha = a; if (q.tr) { ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x1, q.y1); ctx.stroke(); } else { const s = q.dust ? q.s : Math.max(.5, q.s * (.5 + a * .5)); P(ctx, q.c, q.x, q.y, s, s); } ctx.globalAlpha = 1; }
+function dPart(q) {
+  const a = clamp(q.l * 4.5, 0, 1); ctx.globalAlpha = a; if (q.tr) { haloAt('#ffd890', q.x1, q.y1, 7, .7); ctx.lineCap = 'round'; for (const [c, w] of [['rgba(255,190,90,.35)', 2.4], ['#ffe9a8', .8]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x1, q.y1); ctx.stroke(); } ctx.lineCap = 'butt'; ctx.globalAlpha = 1; return; }
+  if (q.l0 === undefined) q.l0 = Math.max(q.l, .01); const u = 1 - clamp(q.l / q.l0, 0, 1), k0 = partKind(q.c), k = k0 === 2 && q.l0 > 1.15 && !HL && q.vy > -12 && !q.dust ? 4 : k0, s = q.dust ? q.s : Math.max(.5, q.s * (.5 + a * .5));
+  if (HQ < 3) P(ctx, q.c, q.x, q.y, s, s);
+  else if (k === 2) { /* Funke: heller Kern mit Schein, zieht einen kurzen Schweif */ haloAt(q.c, q.x, q.y, s * 2.6 + 1.5, .8); ctx.strokeStyle = light(q.c[0] === '#' && q.c.length > 4 ? q.c : '#ffd890', .45); ctx.lineWidth = Math.max(.5, s * .5); ctx.beginPath(); ctx.moveTo(q.x - (q.vx || 0) * .022, q.y - (q.vy || 0) * .022); ctx.lineTo(q.x + .25, q.y); ctx.stroke(); }
+  else if (q.dust || k === 3 && s > 1.2) { /* Staub und Rauch: weiche Wolke, die wächst und sich auflöst */ const R = s * (1.5 + u * 2.6); ctx.globalAlpha = a * (1 - u * .55) * .6; ctx.drawImage(puffSpr(q.c), q.x - R, q.y - R, R * 2, R * 2); }
+  else if (k === 4) { /* Blatt im Wind: dreht und taumelt */ const w = time * 3 + q.l0 * 40, R = s * 1.1 + .5; ctx.fillStyle = q.c; ctx.beginPath(); ctx.ellipse(q.x, q.y, R * 1.35, Math.max(.3, R * .7 * Math.abs(Math.sin(w))), w * .5, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,240,200,.3)'; ctx.fillRect(q.x - .5, q.y - .25, 1, .25); }
+  else if (k === 1) { const R = s * .6; ctx.fillStyle = q.c; ctx.beginPath(); ctx.ellipse(q.x, q.y, R * (1 + Math.min(1.4, Math.abs(q.vx || 0) * .012)), R, Math.atan2(q.vy || 0, q.vx || 1), 0, 7); ctx.fill(); }
+  else { P(ctx, q.c, q.x, q.y, s, s); P(ctx, 'rgba(255,240,210,.25)', q.x, q.y, s, Math.max(.25, s * .3)); }
+  ctx.globalAlpha = 1;
+}
 const wind = x => calm ? 0 : (Math.sin(time * .9 + x * .03) * .013 + Math.sin(time * 2.3 + x * .11) * .006) * (1 + rainK * 1.8);
 /* Pflanze, am Fuß verankert. k: wie biegsam sie ist */
 function sway(s, x, yb, k = 1, add = 0) { ctx.save(); ctx.translate(hr(x), yb); ctx.transform(1, 0, wind(x) * k + add, 1, 0, 0); ctx.drawImage(s, -(s.width >> 1), -s.height); ctx.restore(); }
 /* Flamme aus Zungen, die einzeln züngeln */
-function flame(x, y, w, h, C = ['#c8401c', '#f08a30', '#ffdc80']) { const t = calm ? 0 : time; C.forEach((c, i) => { const k = 1 - i * .3; for (let n = -1; n < 2; n++) { const H = h * k * (n ? .62 : 1) * (.82 + .18 * Math.sin(t * 11 + n * 2.1 + x + i)), W = w * k * .52; ctx.fillStyle = c; for (let j = 0; j < H; j += .5) { const u = j / H, b = W * Math.sqrt(1 - u) * (1 - u * .35); ctx.fillRect(hr(x + n * w * .27 * k * (1 - u * .5) + Math.sin(t * 8 + j * .5 + n) * u * 1.8 - b / 2), hr(y - j - .5), hr(b) || .5, .5); } } }); }
+function flame(x, y, w, h, C = ['#c8401c', '#f08a30', '#ffdc80']) {
+  const t = calm ? 0 : time; haloAt(C[1], x, y - h * .4, h * 1.5 + w * .6, .3 + .05 * Math.sin(t * 13 + x)); C.forEach((c, i) => { const k = 1 - i * .3; ctx.fillStyle = c; ctx.globalAlpha *= i ? 1 : .85; for (let n = -1; n < 2; n++) { const H = h * k * (n ? .66 : 1.08) * (.8 + .2 * Math.sin(t * 11 + n * 2.1 + x + i)), W = w * k * .27, X = x + n * w * .27 * k, a = Math.sin(t * 8 + n * 1.7 + x) * w * .16, b = Math.sin(t * 9.5 + n + x * 2) * w * .12; ctx.beginPath(); ctx.moveTo(X, y); ctx.bezierCurveTo(X - W * 1.5, y - H * .1, X - W * 1.1 + b, y - H * .5, X + a, y - H); ctx.bezierCurveTo(X + W * .7 + b, y - H * .6, X + W * 1.6, y - H * .15, X, y); ctx.fill(); } if (!i) ctx.globalAlpha /= .85; });
+  if (HQ > 2 && !calm) for (let n = 0; n < 3; n++) { const u = (t * (.55 + n * .13) + n * .37 + x * .013) % 1; haloAt('#ffb04a', x + Math.sin(t * 3 + n * 2 + u * 5) * w * .4, y - h * (.5 + u * 1.5), 1.6, 1 - u); }
+}
