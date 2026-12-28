@@ -18,4 +18,4 @@ Neue Spielversionen lädt das Programm beim Start von selbst. Ohne Internet läu
 | `schriften/` | Mitgelieferte Schriften (SIL Open Font License) |
 | `tools/paket.py` | Macht aus einem Spielordner eine neue Version |
 
-Neue Spielversion: `python3 tools/paket.py <Spielordner> "<Name>"`, dann committen. Neues Programm: Tag `programm-<Version>` setzen.
+Neue Spielversion: `python3 tools/paket.py <Spielordner> "<Name>"`, dann committen. Neues Programm: Version in `app/package.json` erhöhen, der Rest läuft von selbst.

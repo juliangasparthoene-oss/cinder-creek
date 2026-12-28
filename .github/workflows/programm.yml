@@ -2,7 +2,8 @@ name: Programm bauen
 # Läuft nur, wenn sich das Programm selbst ändert. Neue Spielversionen kommen über update/ und brauchen keinen Bau.
 on:
   push:
-    tags: ['programm-*']
+    branches: [main]
+    paths: ['app/**', '!app/spiel/**', '.github/workflows/programm.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,12 +55,16 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: 'programm-${{ matrix.name }}', path: 'fertig/${{ matrix.datei }}', compression-level: 0 }
   release:
-    if: startsWith(github.ref, 'refs/tags/programm-')
     needs: bauen
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v6
         with: { pattern: 'programm-*', merge-multiple: true, path: fertig }
-      - env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
-        run: gh release create "$TAG" fertig/* --repo "$GITHUB_REPOSITORY" --title "Cinder Creek für Mac und Windows" --notes "Mac - Cinder-Creek-Mac.dmg, Windows - Cinder-Creek-Windows.exe. Neue Spielversionen lädt das Programm beim Start von selbst."
+      # Je Programmversion in app/package.json entsteht genau ein Release
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TAG="programm-$(jq -r .version app/package.json)"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG gibt es schon"; exit 0; fi
+          gh release create "$TAG" fertig/* --target "$GITHUB_SHA" --title "Cinder Creek für Mac und Windows" --notes "Mac: Cinder-Creek-Mac.dmg. Windows: Cinder-Creek-Windows.exe. Neue Spielversionen lädt das Programm beim Start von selbst."
