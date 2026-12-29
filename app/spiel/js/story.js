@@ -96,7 +96,7 @@ function label(n, x, y) { const s = (touch.on ? '' : 'E  ') + n.toUpperCase().re
 
 /* ---------- Farbstimmung ---------- */
 let VIG = null;
-function vignette() { const [c, g] = cvp(VW * 2, VH * 2); c.whole = 1; c.lw = VW; c.lh = VH; const m = g.createRadialGradient(VW, VH, Math.min(VW, VH) * 0.869, VW, VH, Math.hypot(VW, VH) * 1.06); m.addColorStop(0, 'rgba(10,5,4,0)'); m.addColorStop(1, 'rgba(9.3,5,4.35,0.59)'); g.fillStyle = m; g.fillRect(0, 0, VW * 2, VH * 2); return c; }
+function vignette() { const [c, g] = cvp(VW * 2, VH * 2); c.whole = 1; c.lw = VW; c.lh = VH; const m = g.createRadialGradient(VW, VH, Math.min(VW, VH) * 0.869, VW, VH, Math.hypot(VW, VH) * 1.06); m.addColorStop(0, 'rgba(10,5,4,0)'); m.addColorStop(1, 'rgba(24,10,6,.4)'); g.fillStyle = m; g.fillRect(0, 0, VW * 2, VH * 2); return c; }
 function grade() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); const eye = S && S.eyeOn; if (eye) { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,.75)'; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = 'rgba(220,120,40,.4)'; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
   if (eye) { for (const f of foes) { const x = f.x - cam.x, y = f.y - 16 - cam.y; P(ctx, '#d8261c', x - 4, y, 9, 1); P(ctx, '#d8261c', x, y - 4, 1, 9); } }
@@ -104,7 +104,7 @@ function grade() {
 }
 /* lange Schatten je nach Sonnenstand */
 const SIL = new Map(); function sil(s) { let c = SIL.get(s); if (!c) { let g; const q = hdOf(s);[c, g] = cvp(q.width, q.height); g.drawImage(q, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1c0f12'; g.fillRect(0, 0, c.width, c.height); SIL.set(s, c); } return c; }
-let sunK = 0, sunA = 0; function sun() { const t = S.t; if (t > 5.8 && t < 19.6) { sunK = clamp((t - 12.6) / 4.64, -1.64, 1.64); sunA = 0.309 * Math.min(1, (t - 5.8) / 1.2, (19.6 - t) / 1.2); } else { sunK = .6; sunA = .13; } }
+let sunK = 0, sunA = 0; function sun() { const t = S.t; if (t > 5.8 && t < 19.6) { sunK = clamp((t - 12.6) / 4.64, -1.64, 1.64); sunA = 0.27 * Math.min(1, (t - 5.8) / 1.2, (19.6 - t) / 1.2); } else { sunK = .6; sunA = .13; } }
 function cast(s, x, y, sx = 0, sy = 0, sw = s.width, sh = s.height, fx = 1) { ctx.save(); ctx.globalAlpha = sunA; ctx.transform(fx, 0, -sunK, -(0.348 + Math.abs(sunK) * 0.111), x | 0, y | 0); ctx.drawImage(sil(s), sx, sy, sw, sh, -sw / 2 | 0, -sh, sw, sh); ctx.restore(); }
 
 /* ---------- Spuren, Wetter, Tiere, Klang ---------- */
@@ -113,7 +113,7 @@ function stain(x, y, r) { stains.push({ x, y, r, t: 40, s: Math.random() * 99 | 
 function steps(dt, kind) { stepT -= dt * (p.sprint ? 1.5 : 1); if (stepT > 0) return; stepT = .31; if (AC && !muted) nz(kind === 'wood' ? 420 : 900, 1, kind === 'wood' ? .16 : .07, .05); if (kind !== 'wood') { prints.push({ x: p.x + (prints.length % 2 ? 2 : -2), y: p.y, t: 9 }); if (prints.length > 50) prints.shift(); } }
 function ambience(dt) {
   for (const a of [stains, prints, corpses]) for (const q of a) q.t -= dt; stains = stains.filter(q => q.t > 0); prints = prints.filter(q => q.t > 0); corpses = corpses.filter(q => q.t > 0);
-  if (!calm) { if (weeds.length < 2 && Math.random() < dt * .12) weeds.push({ x: cam.x - 20, y: cam.y + rand(40, VH), v: rand(34, 60), t: 0 }); for (const w of weeds) { w.x += w.v * dt; w.t += dt; } weeds = weeds.filter(w => w.x < cam.x + VW + 60 && w.t < 30);
+  if (!calm) { if (weeds.length < 3 && Math.random() < dt * .16) weeds.push({ x: cam.x - 20, y: cam.y + rand(40, VH), v: rand(34, 60), t: 0 }); for (const w of weeds) { w.x += w.v * dt; w.t += dt; } weeds = weeds.filter(w => w.x < cam.x + VW + 60 && w.t < 30);
     if (!isDark() && birds.length < 1 && Math.random() < dt * .06) for (let i = 0; i < 3; i++) birds.push({ a: i * 2.1, x: p.x + rand(-60, 60), y: p.y + rand(-50, 20), r: 40 + i * 14, t: 0 }); for (const b of birds) { b.a += dt * .5; b.t += dt; b.x += dt * 7; } birds = birds.filter(b => b.t < 28);
     if (Math.random() < dt * 3 && !(S.rain > 0)) parts.push({ x: cam.x - 4, y: cam.y + rand(0, VH), vx: rand(50, 110), vy: rand(-32, -26), l: rand(2, 5), c: 'rgba(214,184,140,.5)', s: 1, dust: 1 }); }
   if (S.rain > 0) { S.rain -= dt; rainK = Math.min(1, rainK + dt * .3); for (const i in S.plots) S.plots[i].w = WET; if (!winter() && Math.random() < dt * .05) { boltT = .35; if (AC && !muted) setTimeout(() => AC && nz(240, .5, .7, 1.4, 'lowpass', 60), 500); } } else rainK = Math.max(0, rainK - dt * .3); boltT = Math.max(0, boltT - dt);

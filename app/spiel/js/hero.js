@@ -1,7 +1,7 @@
 'use strict';
 /* Protagonist und Tiere */
 /* 3 Reihen (vorn, hinten, rechts) mal 8 Schritte, je 28x40, Füße bei y=37 */
-const HOPT = { hat: '#a8703c', band: '#4a2418', coat: '#b87c44', shirt: '#f4e8cc', vest: '#48628c', pants: '#46618f', boots: '#5a3422', hair: '#4a2a1c', skin: '#f0bc8c', scarf: '#e03428', stub: 1 };
+const HOPT = { hat: '#a8642c', band: '#4a2418', coat: '#c07a38', shirt: '#f4e8cc', vest: '#3c64a0', pants: '#3c64a0', chaps: '#8a5228', boots: '#5a3422', hair: '#4a2a1c', skin: '#f0bc8c', scarf: '#e03428', stub: 1 };
 const makeHero = (X = {}) => fig({ ...HOPT, ...X }, { w: 28, h: 40, n: 8, foot: 37 });
 let HERO = makeHero(); PEOPLE.hero = HERO;
 PEOPLE.pike = person({ hat: '#a8a494', shirt: '#f0dca4', vest: '#b06c34', pants: '#54506a', apron: '#d0924c', beard: '#c87c3c', skin: '#e8b084' });

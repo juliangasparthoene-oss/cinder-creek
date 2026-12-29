@@ -29,7 +29,7 @@ const DN = 1024, DM = DN - 1, GRAIN = new Uint8Array(DN * DN), SOFTN = new Uint8
 }
 /* Nachbearbeitung eines Bildes in vierfacher Auflösung. kind: 1 Figur, 2 Tier */
 function fine(c, kind) {
-  const w = c.width, h = c.height, g = c.getContext('2d'), im = g.getImageData(0, 0, w, h), a = im.data, n = w * h, M = new Uint8Array(n), q = kind === 1 ? .5 : 1;
+  const w = c.width, h = c.height, g = c.getContext('2d'), im = g.getImageData(0, 0, w, h), a = im.data, n = w * h, M = new Uint8Array(n), q = kind === 1 ? .2 : .5;
   /* 0 leer, 1 Kontur, 2 Fläche */
   for (let i = 0; i < n; i++) { const j = i * 4; if (a[j + 3] > 60) M[i] = a[j] + a[j + 1] + a[j + 2] < 48 ? 1 : 2; }
   const s = new Uint8ClampedArray(a), at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : M[y * w + x];
@@ -56,7 +56,7 @@ function tile(q, tx, ty) {
   const N = TU * 2 + 4, W4 = TU * 4; tb.clearRect(0, 0, N, N); tb.drawImage(q, tx * TU * 2 - 2, ty * TU * 2 - 2, N, N, 0, 0, N, N); /* Ränder der Bodenbilder fortsetzen, sonst entsteht dort eine dunkle Naht */ if (!tx || !ty || (tx + 1) * TU * 2 + 2 > q.width || (ty + 1) * TU * 2 + 2 > q.height) { tb.globalCompositeOperation = 'destination-over'; for (const [u, v] of [[0, -2], [0, 2], [-2, 0], [2, 0]]) tb.drawImage(q, tx * TU * 2 - 2 + u, ty * TU * 2 - 2 + v, N, N, 0, 0, N, N); tb.globalCompositeOperation = 'source-over'; } const S2 = scale2(new Uint32Array(tb.getImageData(0, 0, N, N).data.buffer), N, N), M = N * 2, [c, g] = cvp(W4, W4), im = g.createImageData(W4, W4), a = im.data, b = new Uint8Array(S2.buffer), ox = tx * W4, oy = ty * W4;
   for (let y = 0; y < W4; y++) for (let x = 0; x < W4; x++) {
     const i = ((y + 4) * M + x + 4) * 4, j = (y * W4 + x) * 4, A = b[i + 3]; if (!A) continue; const u = i - 8, v = i + 8, k = i - M * 8, l = i + M * 8; let r = b[i] * .4 + (b[u] + b[v] + b[k] + b[l]) * .15, e = b[i + 1] * .4 + (b[u + 1] + b[v + 1] + b[k + 1] + b[l + 1]) * .15, f = b[i + 2] * .4 + (b[u + 2] + b[v + 2] + b[k + 2] + b[l + 2]) * .15;
-    const o = ((y + oy) & DM) * DN + ((x + ox) & DM), lum = r + e + f, soft = SOFTN[o] - 128, gr = GRAIN[o] - 128; let d; if (f > r + 6 && lum < 330) d = soft * .0011; else if (lum > 560) d = soft * .0008 + gr * .0002; else if (e > r * .94) d = (GRASS[o] - 128) * .0062 + soft * .0016; else d = (SAND[o] - 128) * .0042 + soft * .0019 + gr * .00042;
+    const o = ((y + oy) & DM) * DN + ((x + ox) & DM), lum = r + e + f, soft = SOFTN[o] - 128, gr = GRAIN[o] - 128; let d; if (f > r + 6 && lum < 330 || f > r + 34 && lum < 500) d = soft * .0011; else if (lum > 560) d = soft * .0008 + gr * .0002; else if (e > r * .94) d = (GRASS[o] - 128) * .005 + soft * .0016; else d = (SAND[o] - 128) * .0032 + soft * .0013 + gr * .0002;
     /* leichte Kante an Höhenstufen */ const p = i - M * 4 - 4; d += Math.max(-.1, Math.min(.1, (lum - b[p] - b[p + 1] - b[p + 2]) * .0011)); d += 1; a[j] = r * d; a[j + 1] = e * d; a[j + 2] = f * d; a[j + 3] = A;
   }
   g.putImageData(im, 0, 0); return c;

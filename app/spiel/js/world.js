@@ -65,7 +65,7 @@ const [GROUND, GG] = cvp(PW * 2, PH0 * 2); hdCtx(GG);
 function buildGround() {
   const PH = PH0, N = PW * PH, id = new Uint8Array(N), out = new Uint32Array(N), px = c => { const a = hex(c); return (255 << 24 | a[2] << 16 | a[1] << 8 | a[0]) >>> 0; };
   /* 0 Sand, 1 Gras, 2 Aue, 3 Weg, 4 Ufer, 5 Wasser, 6 Fels oben, 7 Felswand; je Gelände drei Töne und ein Rand */
-  const C = [['#8e6c4c', '#967352', '#9e7b5a', '#7c5d42'], ['#6b6a3c', '#747242', '#7e7a4a', '#565630'], ['#4c5c36', '#55653c', '#606f44', '#3c4a2c'], ['#a98a66', '#b0926e', '#b89b78', '#8c7052'], ['#83684c', '#83684c', '#8c7256', '#5f4936'], ['#22383e', '#2b464c', '#3a5a5e', '#182a30'], ['#5c4438', '#64493c', '#6d5144', '#443029'], ['#3c2a28', '#4a342f', '#5a4038', '#281b1b']].map(a => a.map(px));
+  const C = [['#a87750', '#b28259', '#bb8d64', '#885a3c'], ['#7e7e3a', '#898842', '#95944e', '#63632c'], ['#647e36', '#708b3e', '#7f994a', '#4c6229'], ['#c89a66', '#d0a572', '#d8b080', '#a27848'], ['#a0744a', '#a0744a', '#ac8256', '#745032'], ['#22566a', '#2c6c80', '#4590a0', '#163e4e'], ['#a4563a', '#b06242', '#bc704e', '#7c3c28'], ['#75352a', '#8e4532', '#a8563c', '#4e221e']].map(a => a.map(px));
   for (let y = 0; y < PH; y++) { const cx = creekX(y);
     for (let x = 0; x < PW; x++) {
       const n = noise(x / 46, y / 46), m = noise(x / 15 + 40, y / 15), i = y * PW + x, cd = Math.abs(x - cx) + (m - .5) * 8, e = edge(x, y), r = road(x, y) + (m - .5) * 9; let k = 0, v = n * .6 + m * .4;
@@ -79,11 +79,11 @@ function buildGround() {
   GG.putImageData(new ImageData(new Uint8ClampedArray(scale2(out, PW, PH).buffer), PW * 2, PH * 2), 0, 0);
   const r = rng(5), H1 = (c, x, y, w, h) => P(GG, c, x, y, w, h);
   for (let i = 0; i < 2100; i++) { const x = r() * PW | 0, y = r() * PH | 0, q = r(); if (solidT[TI(x >> 4, y >> 4)] || road(x, y) < 22) continue; const k = id[y * PW + x]; if (k > 2) continue;
-    if (q < .55) { const c = ['#76583a', '#565a30', '#3e5030'][k], l = ['#b89a6c', '#a0a05c', '#7e9054'][k]; H1(c, x, y - 3, 1, 5); H1(c, x - 2, y - 1, 1, 3); H1(c, x + 2, y - 2, 1, 4); H1(l, x, y - 3, .5, 3); H1(l, x + 2, y - 2, .5, 2); }
-    else if (q < .8) { H1('#5a4236', x, y, 4, 2.5); H1('#a88e72', x + .5, y - .5, 3, 2); H1('#80664e', x + 1, y + 1, 2.5, .5); }
-    else if (k && i % 3 === 0) { const c = ['#8c3a34', '#c8b890', '#a88a48'][i % 9 / 3 | 0]; H1('#4a5430', x + .5, y + 1, 1, 3); H1(c, x - 1, y - .5, 4, 1.5); H1(c, x, y - 1.5, 2, 3.5); } }
+    if (q < .55) { const c = ['#94602f', '#757428', '#4c6a28'][k], l = ['#e6b878', '#ccc464', '#9cb850'][k]; H1(c, x, y - 3, 1, 5); H1(c, x - 2, y - 1, 1, 3); H1(c, x + 2, y - 2, 1, 4); H1(l, x, y - 3, .5, 3); H1(l, x + 2, y - 2, .5, 2); }
+    else if (q < .8) { H1('#7c4c34', x, y, 4, 2.5); H1('#d09c70', x + .5, y - .5, 3, 2); H1('#a8744e', x + 1, y + 1, 2.5, .5); }
+    else if (k && i % 3 === 0) { const c = ['#d8483a', '#f0e4c0', '#eab83c'][i % 9 / 3 | 0]; H1('#4a5430', x + .5, y + 1, 1, 3); H1(c, x - 1, y - .5, 4, 1.5); H1(c, x, y - 1.5, 2, 3.5); } }
   /* Risse im Sand */
-  for (let i = 0; i < 90; i++) { let x = r() * PW, y = r() * PH; if (id[(y | 0) * PW + (x | 0)]) continue; let a = r() * 6.28; for (let k = 0; k < 14; k++) { const u = (y | 0) * PW + (x | 0); if (id[u]) break; H1('#6c5038', x, y, 1.5, 1); x += Math.cos(a) * 1.3; y += Math.sin(a) * .8; a += (r() - .5) * .9; } }
+  for (let i = 0; i < 90; i++) { let x = r() * PW, y = r() * PH; if (id[(y | 0) * PW + (x | 0)]) continue; let a = r() * 6.28; for (let k = 0; k < 14; k++) { const u = (y | 0) * PW + (x | 0); if (id[u]) break; H1('#96603a', x, y, 1.5, 1); x += Math.cos(a) * 1.3; y += Math.sin(a) * .8; a += (r() - .5) * .9; } }
   /* Brücke */
   const bx = creekX(36 * T) - 32 | 0; P(GG, 'rgba(20,14,30,.4)', bx, 38 * T, 64, 5); planks(GG, bx, 34 * T, 64, 64, '#6e543c', 4, true, 5); for (const y of [34 * T, 38 * T - 4]) { P(GG, '#3f2e26', bx - 2, y - 2, 68, 5); P(GG, '#7c6048', bx - 2, y - 2, 68, 1); }
   /* Schienen */
@@ -106,9 +106,11 @@ const DECO = [...POLES, [D_.hitch, 102.8, 34.2], [D_.hitch, 88.4, 45.6], [D_.tro
   [D_.grave, 84, 40.6], [D_.stone, 86, 40.8], [D_.grave, 84.2, 43], [D_.grave, 86.2, 43.2], [D_.stone, 88, 42.4], [D_.grave, 82.4, 41.8], [D_.grave, 82.6, 44], [D_.wheel, 73, 33.6], [D_.barrel, 79.6, 33.9], [D_.sack, 79.9, 32.4], [WAGON, 80.4, 31], [D_.grave, 72.6, 31], [HORSE, 100.8, 45.2], [HORSE, 131.8, 34.6], [GALLOW, 153, 43.6],
   [D_.bones, 84, 17.6], [D_.bones, 134, 15], [D_.bones, 154, 21], [D_.bones, 40, 57], [D_.crate, 107, 8.6], [D_.barrel, 108.3, 8.3], [D_.sack, 120, 9], [D_.crate, 115, 13], [D_.wheel, 104.6, 12], [D_.wheel, 14.6, 26.2], [D_.barrel, 15.4, 26.3], [TENT, 104, 9], [TENT, 116.4, 7.4], [TENT, 119, 11.5], [WAGON, 106.4, 13], [FLAG, 112.2, 6.4],
   [D_.barrel, 99, 24], [D_.crate, 131.8, 24.1], [D_.trough, 122.6, 24.1], [D_.hitch, 134.4, 24.2], [WAGON, 113.6, 21.6]].map(([s, x, y]) => ({ s, x: x * T, y: y * T }));
+{ const S0 = DECO.length, TROCK = hdSpr(30, 22, g => { shade(g, '#8a5a34', 4, 20, 52, 18, 3); rr(g, '#5a3820', 4, 26, 52, 2); for (const x of [10, 46]) rr(g, '#3a3634', x, 20, 3, 18); oval(g, '#c89048', 16, 16, 9, 7); oval(g, '#e8b868', 14, 14, 6, 4); oval(g, '#c89048', 36, 15, 11, 8); oval(g, '#e8b868', 33, 13, 7, 4); }), PFAHL = hdSpr(24, 40, g => { shade(g, '#8a5a34', 20, 10, 8, 66, 1); for (const [y, m, c] of [[12, 1, '#e8c878'], [28, -1, '#d8a860'], [44, 1, '#e8c878']]) { shade(g, c, m > 0 ? 8 : 2, y, 36, 12, 1); rr(g, c, m > 0 ? 42 : 0, y + 3, 4, 6, 2); rr(g, '#5a3420', 14, y + 5, 20, 2); } });
+  for (const [s, x, y] of [[SPR.cactus[0], 80, 38.6], [SPR.cactus[1], 95.2, 38.9], [SPR.cactus[2], 106, 39.4], [SPR.cactus[0], 121.8, 39], [SPR.cactus[1], 133, 38.9], [SPR.cactus[2], 146, 39.4], [SPR.skull[0], 100.4, 39.2], [SPR.skull[0], 128.6, 42.6], [D_.wheel, 105.6, 34], [D_.wheel, 118.4, 34], [D_.wheel, 97.6, 45], [TROCK, 122, 33.9], [TROCK, 104, 26 - 1.9], [PFAHL, 83, 38.7], [PFAHL, 119, 39.2], [SPR.cactus[1], 90, 40.6], [SPR.cactus[0], 151, 40.6], [SPR.skull[0], 150, 38.8], [D_.barrel, 109.8, 45], [HORSE, 89.8, 34.5], [D_.trough, 135.6, 45]]) DECO.push({ s, x: x * T, y: y * T, frei: 1 }); }
 const FIRE = { x: MX(78) * T, y: 10 * T };
 const decoSolid = new Uint8Array(W * HT);
-for (const d of DECO) for (let x = d.x - d.s.width / 2 + 5; x < d.x + d.s.width / 2 - 4; x += 8) if (d.s !== FLAG && d.s !== D_.sack && d.s !== D_.bones) decoSolid[TI(x >> 4, d.y - 4 >> 4)] = 1;
+for (const d of DECO) if (!d.frei) for (let x = d.x - d.s.width / 2 + 5; x < d.x + d.s.width / 2 - 4; x += 8) if (d.s !== FLAG && d.s !== D_.sack && d.s !== D_.bones) decoSolid[TI(x >> 4, d.y - 4 >> 4)] = 1;
 decoSolid[TI(MX(78) | 0, 9)] = 1;
 function genObjs() {
   objs.fill(null); const r = rng(2024);
@@ -122,9 +124,9 @@ function genObjs() {
     if (farm) { if (a < .035) k = b < .45 ? 'sage' : b < .75 ? 'dead' : 'rock'; }
     else if (y < 17 && x < 60 && a < .17) k = b < .78 ? 'rock' : 'dead';
     else if (creek < 90 && a < .16) k = b < .8 ? 'tree' : 'sage';
-    else if (x < 66 && a < .02 + n * .11) k = b < .6 ? 'tree' : b < .75 ? 'dead' : b < .85 ? 'rock' : 'sage';
-    else if (a < .02 + n * .12) k = b < .3 ? 'cactus' : b < .45 ? 'dead' : b < .7 ? 'rock' : b < .73 ? 'skull' : 'sage';
-    if (k) { if (k === 'tree' && (objs[i - 1] || objs[i - W])) continue; objs[i] = { k, hp: OBJ[k].hp, v: (b * 100 | 0) % 3 }; }
+    else if (x < 66 && a < .02 + n * .11) k = b < .34 ? 'tree' : b < .58 ? 'cactus' : b < .7 ? 'dead' : b < .82 ? 'rock' : b < .85 ? 'skull' : 'sage';
+    else if (a < .02 + n * .12) k = b < .38 ? 'cactus' : b < .48 ? 'dead' : b < .68 ? 'rock' : b < .74 ? 'skull' : 'sage';
+    if (k) { if ((k === 'tree' || k === 'cactus' && x < 66) && (objs[i - 1] || objs[i - W])) continue; objs[i] = { k, hp: OBJ[k].hp, v: (b * 100 | 0) % 3 }; }
   }
   northObjs(); southObjs();
 }
