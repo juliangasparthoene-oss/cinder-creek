@@ -31,7 +31,7 @@ const PLACE = [
   ...THEME.map(t => ['u' + t.k, t.n, 'Eine der fünf Welten hinter dem Höllentor.', () => swatch(t.f[1], t.face, t.glow)])
 ];
 const bimg = {}, bpic = (id, f) => bimg[id] || (bimg[id] = uiURL(f()));
-const frame0 = s => cut(s, 0, 0, s.fw, s.fh), foePic = D => D.cr ? frame0(CRIT[D.cr]) : D.big ? frame0(BSPR[D.big]) : null, manPic = k => cut(PEOPLE[k], 5, 0, 14, 14), ago = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const frame0 = s => cut(s, 0, 0, s.fw, s.fh), foePic = D => D.cr ? frame0(CRIT[D.cr]) : D.big ? frame0(BSPR[D.big]) : null, manPic = k => cut(PEOPLE[k], 0, 0, 24, 24), ago = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 let BOOKC = null;
 function book() {
   if (BOOKC) return BOOKC; const C = [], cat = (k, n, tip, items) => C.push({ k, n, tip, items }), it = (id, n, sub, d, img, x) => ({ id, n, sub, d, img, x });

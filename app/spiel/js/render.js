@@ -12,7 +12,7 @@ function resize() {
 }
 function snapCam() { cam.x = clamp(p.x - VW / 2, 0, PW - VW); cam.y = clamp(p.y - 10 - VH / 2, PY0, PH - VH); }
 const LIGHT = [[255, 190, 110], [120, 130, 170]].map(k => { const [c, g] = cvp(128, 128); const r = g.createRadialGradient(64, 64, 4, 64, 64, 64); for (let i = 0; i < 6; i++) { const a = [.95, .72, .5, .3, .14, 0][i]; r.addColorStop(Math.min(1, i / 5), `rgba(${k},${a})`); } g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c; });
-const SKY = [[0, '#353a48'], [4.6, '#353a48'], [6, '#94706a'], [7.8, '#d2c6ba'], [12, '#ddd3c8'], [16, '#d6c3ae'], [18.2, '#bd8468'], [19.6, '#5f4a58'], [21.2, '#353a48'], [24, '#353a48']];
+const SKY = [[0, '#383e53'], [4.6, '#383e53'], [6, '#a17670'], [7.8, '#ded0c2'], [12, '#e9ded1'], [16, '#e0cdb6'], [18.2, '#cb9274'], [19.6, '#6d5264'], [21.2, '#383e53'], [24, '#383e53']];
 function ambient(t) { for (let i = 1; i < SKY.length; i++) if (t <= SKY[i][0]) return mix(SKY[i - 1][1], SKY[i][1], (t - SKY[i - 1][0]) / (SKY[i][0] - SKY[i - 1][0])); return '#efe4d6'; }
 /* Wie stark Lampen und Fenster leuchten: blendet in der Dämmerung weich auf und ab */
 const litK = () => { const t = seaLight(S.t), a = t > 12 ? clamp((t - 17) / 2.4, 0, 1) : clamp((7.4 - t) / 2, 0, 1); return a * a * (3 - 2 * a); };
@@ -39,7 +39,7 @@ function drawBld(b) {
   if (b.t === 'coop' && b.hp > 0) hensOf(b).forEach((a, i) => { const q = time * .4 + i * 2.1, v = Math.cos(q); drawBeast(beastOf(a), x + 24 + Math.sin(q) * 18 + i * 5, by + 6 + i * 3, Math.abs(v) > .4 ? time * 4 + i : 0, v < 0 ? -1 : 1); });
   if (b.t === 'still' && b.hp > 0 && b.in >= 3 && Math.random() < .06) parts.push({ x: x + w - 6, y: by - s.height + 6, vx: rand(-3, 6), vy: -26, l: 1, c: '#cfc6c0', s: 2 });
   if (b.t === 'house' && b.l > 1 && Math.random() < .03) parts.push({ x: x + w - 13, y: by - s.height, vx: rand(-3, 6), vy: -26, l: 1, c: '#cfc6c0', s: 2 });
-  if (D.make && b.s > 0) { const fy = by - s.height - 8 + Math.round(Math.sin(time * 4) * 1.5); P(ctx, b.s >= D.cap * b.l ? 'rgba(122,30,24,.8)' : 'rgba(16,11,9,.62)', x + w / 2 - 9, fy - 8, 18, 18); ctx.drawImage(ICONS[D.make], x + w / 2 - 9, fy - 8); }
+  if (D.make && b.s > 0) { const fy = by - s.height - 8 + Math.round(Math.sin(time * 4) * 1.5); P(ctx, OUT, x + w / 2 - 10, fy - 8, 20, 18); P(ctx, b.s >= D.cap * b.l ? '#c23b45' : '#f1e0bb', x + w / 2 - 9, fy - 7, 18, 16); ctx.drawImage(ICONS[D.make], x + w / 2 - 9, fy - 8); }
   if (b.hp < maxHp(b)) { P(ctx, OUT, x + 2, by + 3, w - 4, 4); P(ctx, '#c23b45', x + 3, by + 4, (w - 6) * b.hp / maxHp(b), 2); }
 }
 function draw(dt) {
@@ -102,7 +102,7 @@ function draw(dt) {
   for (const q of texts) { const w = textW(q.s); ptext(ctx, q.s, q.x - w / 2 + 1, q.y + 1, OUT); ptext(ctx, q.s, q.x - w / 2, q.y, q.c); }
   if (p.load > 0 && mode === 'play') { P(ctx, OUT, p.x - 11, p.y - 42, 22, 5); P(ctx, '#e9bd45', p.x - 10, p.y - 41, 20 * (1 - p.load / p.loadM), 3); snapDraw(p.y - 41); }
   /* Wegweiser */
-  kgArrow(cx, cy); const q = S.pro ? { at: 'camp' } : QUESTS[S.q]; if (q && mode === 'play') { const s = raid ? SPOTS.farm : SPOTS[q.at], sx = s.x - cx, sy = s.y - cy; if (sx < 0 || sy < 0 || sx > VW || sy > VH) { const a = Math.atan2(sy - VH / 2, sx - VW / 2), r = Math.min((VW / 2 - 16) / Math.abs(Math.cos(a) || .01), (VH / 2 - 34) / Math.abs(Math.sin(a) || .01)), ax = cx + VW / 2 + Math.cos(a) * r, ay = cy + VH / 2 + Math.sin(a) * r; ctx.save(); ctx.translate(ax | 0, ay | 0); ctx.rotate(a); for (const [c, k] of [['rgba(10,7,6,.8)', 1.35], ['#a03428', 1]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(6 * k, 0); ctx.lineTo(-3 * k, -3.4 * k); ctx.lineTo(-1.2 * k, 0); ctx.lineTo(-3 * k, 3.4 * k); ctx.fill(); } ctx.restore(); } }
+  kgArrow(cx, cy); const q = S.pro ? { at: 'camp' } : QUESTS[S.q]; if (q && mode === 'play') { const s = raid ? SPOTS.farm : SPOTS[q.at], sx = s.x - cx, sy = s.y - cy; if (sx < 0 || sy < 0 || sx > VW || sy > VH) { const a = Math.atan2(sy - VH / 2, sx - VW / 2), r = Math.min((VW / 2 - 16) / Math.abs(Math.cos(a) || .01), (VH / 2 - 34) / Math.abs(Math.sin(a) || .01)), ax = cx + VW / 2 + Math.cos(a) * r, ay = cy + VH / 2 + Math.sin(a) * r; ctx.save(); ctx.translate(ax | 0, ay | 0); ctx.rotate(a); for (let i = 0; i < 9; i++) P(ctx, OUT, -5 + i, -9 + i, 2, 19 - i * 2); for (let i = 0; i < 7; i++) P(ctx, '#d8261c', -4 + i, -7 + i, 1, 15 - i * 2); ctx.restore(); } }
   if (raid) for (const f of foes) if (f.raid) { const sx = f.x - cx, sy = f.y - cy; if (sx < 0 || sy < 0 || sx > VW || sy > VH) P(ctx, '#d2323f', cx + clamp(sx, 3, VW - 6), cy + clamp(sy, 3, VH - 6), 4, 4); }
   if (!touch.on && mode === 'play' && isGun()) { const x = Math.round(mouse.wx), y = Math.round(mouse.wy), g = 3 + (p.cd > 0 ? 3 : 0); for (const [c, o] of [[OUT, 1], ['#fff0c8', 0]]) { P(ctx, c, x - g - 3 + o, y + o, 4, 1); P(ctx, c, x + g + o, y + o, 4, 1); P(ctx, c, x + o, y - g - 3 + o, 1, 4); P(ctx, c, x + o, y + g + o, 1, 4); } }
   if (S.hp < S.max * .3) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(150,20,34,${.16 + Math.sin(time * 5) * .06})`; ctx.fillRect(0, 0, VW, VH); }
